@@ -52,6 +52,7 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: "#022b8d",
+  colorScheme: "light", // the site has one, light, colour scheme
   viewportFit: "cover",
 };
 

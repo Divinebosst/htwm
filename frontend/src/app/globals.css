@@ -40,47 +40,6 @@
   color-scheme: light;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --paper: #080d2a;
-    --mist: #0e1538;
-    --surface: #111a46;
-    --ink: #f0f1ff;
-    --text: #cdd1ee;
-    --muted: #9ba1c8;
-    --line: #253064;
-    --accent: #aaa0f6;
-    --primary: #3557d6;
-    --primary-hover: #4a6aea;
-    --band: #050a22;
-    --band-text: #e9ebff;
-    --todo-bg: #3a2f08;
-    --todo-text: #f5d670;
-    --ok: #4fd39a;
-    --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px rgb(0 0 0 / 0.35);
-    color-scheme: dark;
-  }
-}
-:root[data-theme="dark"] {
-  --paper: #080d2a;
-  --mist: #0e1538;
-  --surface: #111a46;
-  --ink: #f0f1ff;
-  --text: #cdd1ee;
-  --muted: #9ba1c8;
-  --line: #253064;
-  --accent: #aaa0f6;
-  --primary: #3557d6;
-  --primary-hover: #4a6aea;
-  --band: #050a22;
-  --band-text: #e9ebff;
-  --todo-bg: #3a2f08;
-  --todo-text: #f5d670;
-  --ok: #4fd39a;
-  --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px rgb(0 0 0 / 0.35);
-  color-scheme: dark;
-}
-
 /* ---------- Base ---------- */
 *, *::before, *::after { box-sizing: border-box; }
 html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
@@ -629,8 +588,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 .gv-lock { margin: 0; padding: 0; border: 0; min-width: 0; display: grid; gap: 32px; }
 
 /* PayPal's own buttons (PayPal + Debit or Credit Card), then mobile money */
-/* color-scheme: light stops browsers painting a white box behind PayPal's frame in dark mode */
-.gv-paypal { min-height: 104px; color-scheme: light; }
+.gv-paypal { min-height: 104px; }
 .gv-paypal-loading { height: 104px; border-radius: 10px; }
 .gv-paypal-buttons { position: relative; z-index: 0; }
 .gv-pay-off { padding: 16px; border-radius: 12px; border: 1px dashed var(--line); background: var(--mist); color: var(--muted); font-size: 0.95rem; }
@@ -752,8 +710,6 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 .copy-btn svg { width: 15px; height: 15px; }
 .copy-btn.done { color: var(--ok); border-color: var(--ok); }
 .sum-error { color: #b42318; font-weight: 600; font-size: 0.95rem; }
-:root[data-theme="dark"] .sum-error { color: #ff8a80; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .sum-error { color: #ff8a80; } }
 @media (max-width: 520px) {
   .gv-done .details > div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
   .gv-presets { gap: 8px; }
