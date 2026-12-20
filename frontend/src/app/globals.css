@@ -194,8 +194,8 @@ body::before {
   transition: box-shadow .25s var(--ease);
 }
 .site-header[data-scrolled] { box-shadow: 0 8px 24px rgb(12 22 69 / 0.07); }
-.header-row { max-width: 1320px; display: flex; align-items: center; gap: var(--space-4); min-height: var(--header-h); transition: min-height .25s var(--ease); }
-.site-header[data-scrolled] .header-row { min-height: 64px; }
+/* The header keeps one height: shrinking it on scroll moved the page under the reader and made it flicker. */
+.header-row { max-width: 1320px; display: flex; align-items: center; gap: var(--space-4); min-height: var(--header-h); }
 .brand { display: flex; align-items: center; gap: var(--space-3); text-decoration: none; min-width: 0; flex: none; }
 .brand-badge {
   flex: none;
@@ -205,11 +205,8 @@ body::before {
   border: 2px solid var(--gold);
   display: grid; place-items: center;
   overflow: hidden;
-  transition: width .25s var(--ease), height .25s var(--ease);
 }
 .brand-badge img { width: 50px; height: auto; display: block; }
-.site-header[data-scrolled] .brand-badge { width: 48px; height: 48px; }
-.site-header[data-scrolled] .brand-badge img { width: 41px; }
 .brand-text { display: grid; line-height: 1; min-width: 0; }
 .brand-name { font-family: var(--font-display); font-weight: 800; font-size: 1.4rem; color: var(--accent); text-transform: uppercase; letter-spacing: 0.01em; }
 .brand-sub { font-family: var(--font-display); font-weight: 600; font-size: 0.8rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.14em; margin-top: 4px; }
@@ -304,8 +301,8 @@ body::before {
 @media (max-width: 420px) {
   .brand-name { font-size: 1.15rem; }
   .brand-sub { font-size: 0.68rem; letter-spacing: 0.1em; }
-  .brand-badge, .site-header[data-scrolled] .brand-badge { width: 46px; height: 46px; }
-  .brand-badge img, .site-header[data-scrolled] .brand-badge img { width: 39px; }
+  .brand-badge { width: 46px; height: 46px; }
+  .brand-badge img { width: 39px; }
   .brand { gap: var(--space-2); }
 }
 
