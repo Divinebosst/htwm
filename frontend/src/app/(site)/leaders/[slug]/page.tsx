@@ -45,7 +45,7 @@ async function LeaderProfile({ params }: Pick<PageProps<"/leaders/[slug]">, "par
         worksFor: { "@type": "Church", name: "Heal The World Ministries International", url: siteUrl() },
         ...(leader.photo_url ? { image: `${siteUrl()}${leader.photo_url}` } : {}) }} />
       <div className="wrap">
-        <Link className="back-link" href="/about#leaders"><ArrowIcon /> Our leaders</Link>
+        <Link className="back-link" href="/about"><ArrowIcon /> About us</Link>
         <div className="profile-grid">
           <figure className="profile-photo">
             {leader.photo_url ? (

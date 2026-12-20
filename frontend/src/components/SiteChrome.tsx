@@ -45,7 +45,6 @@ export async function TopBar() {
 
 const EXPLORE = [
   ["/about", "About us"],
-  ["/about#leaders", "Our leaders"],
   ["/sermons", "Sermons"],
   ["/events", "Events"],
   ["/ministries", "Ministries"],

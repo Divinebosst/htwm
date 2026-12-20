@@ -23,7 +23,6 @@ export const NAV: NavItem[] = [
     label: "About",
     items: [
       { href: "/about", label: "About us", text: "Our story, mission and what we believe" },
-      { href: "/about#leaders", label: "Our leaders", text: "Apostle Chrispen & Prophetess Yvonne Mahovo" },
       { href: "/ministries", label: "Ministries", text: "Find your place to grow and serve" },
       { href: "/branches", label: "Branches", text: "Find a church near you" },
     ],

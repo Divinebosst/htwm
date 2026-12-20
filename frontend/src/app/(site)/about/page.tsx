@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
-import leadersPhoto from "@/assets/leaders.jpg";
-import logo from "@/assets/logo.png";
+import LeadersPhoto from "@/components/LeadersPhoto";
 import { ArrowIcon, HealingIcon, SparkleIcon, UnlockIcon } from "@/components/icons";
 import { PageHero, Paragraphs, SectionHead } from "@/components/ui";
 import { getLeaders, getSiteContent } from "@/lib/api";
+import { lowerFirst } from "@/lib/format";
 import { pageMetadata } from "@/lib/site";
 
 export const metadata: Metadata = pageMetadata({
@@ -28,18 +27,30 @@ export default async function AboutPage() {
       <PageHero eyebrow="About us" title="Heal The World" accent="Ministries International"
         lead="Home of Omega Family Church. Changing lives, reviving nations." />
 
-      <section className="section" aria-labelledby="who-title">
-        <div className="wrap welcome-grid">
-          <div className="welcome-copy">
+      <section className="about section" aria-labelledby="who-title">
+        <div className="wrap about-grid">
+          <LeadersPhoto />
+          <div className="about-copy">
             <p className="eyebrow">Who we are</p>
             <h2 id="who-title">{about.welcome_heading}</h2>
-            <Paragraphs items={about.welcome} />
+            {about.welcome.map((p, i) => (
+              <p key={i} className={i === 0 ? "lead" : undefined}>{p}</p>
+            ))}
+            {about.mission && <p>Our mission is in our name: {lowerFirst(about.mission)}</p>}
+            <dl className="vision">
+              <div><dt>Our vision</dt><dd>{about.vision}</dd></div>
+              <div><dt>Our church</dt><dd>Omega Family Church</dd></div>
+            </dl>
+            {leaders.length > 0 && (
+              <p className="leader-links">
+                {leaders.map((l) => (
+                  <Link key={l.slug} className="link-arrow" href={`/leaders/${l.slug}`}>
+                    {`${l.title} ${l.name}`.trim()} <ArrowIcon />
+                  </Link>
+                ))}
+              </p>
+            )}
           </div>
-          <dl className="vision-card">
-            <div><dt>Our vision</dt><dd>{about.vision}</dd></div>
-            <div><dt>Our mission</dt><dd className="small">{about.mission}</dd></div>
-            <div><dt>Our church</dt><dd>Omega Family Church</dd></div>
-          </dl>
         </div>
       </section>
 
@@ -70,51 +81,6 @@ export default async function AboutPage() {
               </li>
             ))}
           </ul>
-        </div>
-      </section>
-
-      <section className="section section-mist reveal" id="leaders" aria-labelledby="leaders-title">
-        <div className="wrap">
-          <SectionHead eyebrow="Our leaders" title="Meet our leaders" id="leaders-title" />
-          {leaders.length > 0 ? (
-            <ul className="leader-grid">
-              {leaders.map((l) => (
-                <li key={l.slug}>
-                  <Link className="leader-card" href={`/leaders/${l.slug}`}>
-                    <span className="leader-photo">
-                      {l.photo_url ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img src={l.photo_url} alt={`${l.title} ${l.name}`.trim()} loading="lazy" />
-                      ) : <Image src={logo} alt="" width={120} />}
-                    </span>
-                    <span className="leader-text">
-                      <span className="eyebrow">{l.title}</span>
-                      <strong>{l.name}</strong>
-                      {l.role && <span className="leader-role">{l.role}</span>}
-                      {l.summary && <span className="leader-summary">{l.summary}</span>}
-                      <span className="link-arrow">Read profile <ArrowIcon /></span>
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <div className="leaders-duo">
-              <figure className="leaders-photo arch-only">
-                <div className="arch">
-                  <Image src={leadersPhoto} placeholder="blur" sizes="(max-width: 860px) 90vw, 420px"
-                    alt="Apostle Chrispen Mahovo standing beside Prophetess Yvonne Mahovo, both dressed in purple" />
-                </div>
-              </figure>
-              <div className="leaders-copy">
-                <ul className="leaders-names">
-                  <li><div className="leaders-name"><span>Apostle</span><strong>Chrispen Mahovo</strong></div></li>
-                  <li><div className="leaders-name"><span>Prophetess</span><strong>Yvonne Mahovo</strong></div></li>
-                </ul>
-                <p className="muted">Leading Heal The World Ministries International and Omega Family Church.</p>
-              </div>
-            </div>
-          )}
         </div>
       </section>
 

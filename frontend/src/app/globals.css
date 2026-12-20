@@ -438,7 +438,7 @@ body::before {
   .visit-times .what { grid-column: 2; }
 }
 
-/* Leaders' photo, now in the About section */
+/* Leaders' photo in the About section */
 .leaders-photo { justify-self: center; width: min(100%, 420px); margin: 0; }
 .arch {
   background: var(--royal);
@@ -497,6 +497,7 @@ body::before {
 .about-grid { display: grid; grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); gap: clamp(32px, 6vw, 80px); align-items: center; }
 .about-copy { display: grid; gap: 18px; }
 .about-copy p { max-width: 60ch; }
+.leader-links { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); }
 .vision {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -530,6 +531,7 @@ body::before {
 
 /* ---------- Services ---------- */
 .about { background: var(--mist); }
+.actions + .about { padding-top: var(--space-3); } /* same background as the quick links above: no double gap */
 .service-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
 .service {
   background: var(--surface);
@@ -1218,36 +1220,6 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 .hero + .actions, .service-strip + .actions { padding-top: var(--space-7); }
 .action-card h3 { font-size: 1.55rem; }
 
-/* Welcome */
-.welcome-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr); gap: clamp(32px, 6vw, 80px); align-items: start; }
-.welcome-copy { display: grid; gap: var(--space-4); }
-.welcome-copy p { max-width: 62ch; }
-.vision-card { margin: 0; display: grid; border-radius: var(--radius-lg); overflow: hidden; border: 1px solid var(--line); background: var(--surface); }
-.vision-card div { display: grid; gap: 4px; padding: var(--space-5); border-top: 1px solid var(--line); }
-.vision-card div:first-child { border-top: 0; background: var(--royal); }
-.vision-card div:first-child dt { color: var(--gold); }
-.vision-card div:first-child dd { color: #ffffff; font-size: 1.7rem; }
-.vision-card dt { font-family: var(--font-display); font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; font-size: 0.85rem; color: var(--muted); }
-.vision-card dd { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: 1.35rem; color: var(--ink); line-height: 1.15; }
-.vision-card dd.small { font-family: var(--font-body); font-weight: 600; font-size: 1.02rem; line-height: 1.45; color: var(--text); }
-@media (max-width: 860px) { .welcome-grid { grid-template-columns: 1fr; } }
-
-/* Leaders */
-.leader-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 440px), 1fr)); gap: var(--space-5); }
-.leader-card { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); height: 100%; border-radius: var(--radius-lg); overflow: hidden; background: var(--surface); border: 1px solid var(--line); text-decoration: none; color: inherit; transition: box-shadow .2s var(--ease), transform .2s var(--ease); }
-.leader-card:hover { box-shadow: var(--shadow); transform: translateY(-2px); }
-.leader-photo { display: grid; place-items: center; aspect-ratio: 4 / 5; background: var(--royal); overflow: hidden; }
-.leader-photo img { width: 100%; height: 100%; object-fit: cover; }
-.leader-text { display: grid; align-content: center; gap: var(--space-2); padding: var(--space-5); }
-.leader-text strong { font-family: var(--font-display); font-size: 1.7rem; line-height: 1; text-transform: uppercase; color: var(--ink); }
-.leader-role { font-weight: 600; color: var(--text); }
-.leader-summary { color: var(--muted); font-size: 0.98rem; }
-.leader-text .link-arrow { font-size: 0.98rem; margin-top: var(--space-2); }
-@media (max-width: 480px) { .leader-card { grid-template-columns: 1fr; } .leader-photo { aspect-ratio: 1; } }
-.leaders-duo { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: clamp(32px, 6vw, 80px); align-items: center; }
-.leaders-copy { display: grid; gap: var(--space-4); }
-@media (max-width: 860px) { .leaders-duo { grid-template-columns: 1fr; } }
-
 /* Latest sermon on the navy band */
 .watch-copy h2 { font-size: clamp(1.8rem, 3.4vw, 2.6rem); }
 .watch-meta { color: #c7cdf5 !important; font-size: 0.98rem; }
@@ -1315,12 +1287,6 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 .prose { display: grid; gap: var(--space-4); font-size: 1.08rem; line-height: 1.7; max-width: 68ch; }
 .prose ul { margin: 0; padding-left: 1.3em; display: grid; gap: 6px; }
 .prose li::marker { color: var(--accent); }
-.leaders-names { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); }
-.leaders-names a { display: grid; gap: 2px; padding: var(--space-4) var(--space-5); border-radius: var(--radius); background: var(--surface); border: 1px solid var(--line); text-decoration: none; transition: border-color .15s; }
-.leaders-names a:hover { border-color: var(--accent); }
-.leaders-names span { font-family: var(--font-display); font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; font-size: 0.85rem; color: var(--accent); }
-.leaders-names strong { font-family: var(--font-display); font-size: 1.6rem; text-transform: uppercase; color: var(--ink); line-height: 1.05; }
-.arch-only .arch { border-bottom: 3px solid var(--gold); border-radius: 999px 999px var(--radius-lg) var(--radius-lg); }
 
 /* ================================================================
    INNER PAGES
@@ -1340,9 +1306,6 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 .belief-list li { counter-increment: belief; position: relative; padding: var(--space-3) 0 var(--space-3) 52px; border-top: 1px solid var(--line); line-height: 1.55; }
 .belief-list li::before { content: counter(belief, decimal-leading-zero); position: absolute; left: 0; top: var(--space-3); font-family: var(--font-display); font-weight: 800; font-size: 1.3rem; color: var(--accent); line-height: 1.2; }
 .belief-list + .pillars-row { margin-top: var(--space-7); }
-.leaders-name { display: grid; gap: 2px; padding: var(--space-4) var(--space-5); border-radius: var(--radius); background: var(--surface); border: 1px solid var(--line); }
-.leaders-name span { font-family: var(--font-display); font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; font-size: 0.85rem; color: var(--accent); }
-.leaders-name strong { font-family: var(--font-display); font-size: 1.6rem; text-transform: uppercase; color: var(--ink); line-height: 1.05; }
 
 /* Navy call-to-action band (About) */
 .cta-band { position: relative; overflow: hidden; background: var(--band); color: var(--band-text); border-top: 6px solid var(--gold); }

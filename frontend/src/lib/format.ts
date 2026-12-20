@@ -112,3 +112,8 @@ export function directionsUrl(address: string, mapsUrl = "") {
   if (!address.trim()) return "";
   return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(address.replace(/\s+/g, " ").trim())}`;
 }
+
+/** "To carry…" → "to carry…", for text that continues a sentence. */
+export function lowerFirst(text: string) {
+  return text.charAt(0).toLowerCase() + text.slice(1);
+}

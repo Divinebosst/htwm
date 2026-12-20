@@ -1,9 +1,9 @@
 import Image from "next/image";
 import Link from "next/link";
-import leadersPhoto from "@/assets/leaders.jpg";
 import logo from "@/assets/logo.png";
 import { EventRow, FeaturedEvent, NoEvents } from "@/components/Events";
 import JsonLd from "@/components/JsonLd";
+import LeadersPhoto from "@/components/LeadersPhoto";
 import Rays from "@/components/Rays";
 import YouTubeLite from "@/components/YouTubeLite";
 import {
@@ -25,7 +25,6 @@ import {
   type ChurchEvent,
   type ServiceTime,
   getLatestSermon,
-  getLeaders,
   getMinistries,
   getServiceTimes,
   getSettings,
@@ -33,7 +32,7 @@ import {
   getTestimonies,
   getUpcomingEvents,
 } from "@/lib/api";
-import { dateTile, serviceTime, telHref, whatsappChat } from "@/lib/format";
+import { dateTile, lowerFirst, serviceTime, telHref, whatsappChat } from "@/lib/format";
 import { churchJsonLd } from "@/lib/site";
 
 export default function HomePage() {
@@ -41,8 +40,7 @@ export default function HomePage() {
     <>
       <Hero />
       <QuickLinks />
-      <Welcome />
-      <Leaders />
+      <About />
       <LatestSermon />
       <UpcomingEvents />
       <Ministries />
@@ -224,25 +222,26 @@ const PILLARS = [
   { Icon: UnlockIcon, title: "Deliverances", verse: "If the Son therefore shall make you free, ye shall be free indeed.", ref: "John 8:36" },
 ];
 
-async function Welcome() {
+/* The leaders' photo beside the welcome text: the original About design. */
+async function About() {
   const { about } = await getSiteContent();
   return (
-    <section className="section welcome reveal" id="about" aria-labelledby="welcome-title">
+    <section className="about section reveal" id="about" aria-labelledby="about-title">
       <div className="wrap">
-        <div className="welcome-grid">
-          <div className="welcome-copy">
-            <p className="eyebrow">Welcome to the family</p>
-            <h2 id="welcome-title">{about.welcome_heading}</h2>
-            {about.welcome.slice(0, 2).map((p, i) => (
+        <div className="about-grid">
+          <LeadersPhoto />
+          <div className="about-copy">
+            <p className="eyebrow">About us</p>
+            <h2 id="about-title">{about.welcome_heading}</h2>
+            {about.welcome.map((p, i) => (
               <p key={i} className={i === 0 ? "lead" : undefined}>{p}</p>
             ))}
-            <Link className="link-arrow" href="/about">More about us <ArrowIcon /></Link>
+            {about.mission && <p>Our mission is in our name: {lowerFirst(about.mission)}</p>}
+            <dl className="vision">
+              <div><dt>Our vision</dt><dd>{about.vision}</dd></div>
+              <div><dt>Our church</dt><dd>Omega Family Church</dd></div>
+            </dl>
           </div>
-          <dl className="vision-card">
-            <div><dt>Our vision</dt><dd>{about.vision}</dd></div>
-            <div><dt>Our mission</dt><dd className="small">{about.mission}</dd></div>
-            <div><dt>Our church</dt><dd>Omega Family Church</dd></div>
-          </dl>
         </div>
         <ul className="pillars pillars-row" aria-label="What we believe God for">
           {PILLARS.map(({ Icon, title, verse, ref }) => (
@@ -254,69 +253,6 @@ async function Welcome() {
             </li>
           ))}
         </ul>
-      </div>
-    </section>
-  );
-}
-
-/* ---------------------------------------------------------------- leaders */
-
-async function Leaders() {
-  const leaders = await getLeaders();
-  return (
-    <section className="section section-mist reveal" id="leaders" aria-labelledby="leaders-title">
-      <div className="wrap">
-        {leaders.length > 0 ? (
-          <>
-            <SectionHead eyebrow="Meet our leaders" title="Leading with faith and compassion" id="leaders-title"
-              link={{ href: "/about#leaders", label: "About our leaders" }} />
-            <ul className="leader-grid">
-              {leaders.map((l) => (
-                <li key={l.slug}>
-                  <Link className="leader-card" href={`/leaders/${l.slug}`}>
-                    <span className="leader-photo">
-                      {l.photo_url ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img src={l.photo_url} alt={`${l.title} ${l.name}`.trim()} loading="lazy" />
-                      ) : (
-                        <Image src={logo} alt="" width={120} />
-                      )}
-                    </span>
-                    <span className="leader-text">
-                      <span className="eyebrow">{l.title}</span>
-                      <strong>{l.name}</strong>
-                      {l.role && <span className="leader-role">{l.role}</span>}
-                      {l.summary && <span className="leader-summary">{l.summary}</span>}
-                      <span className="link-arrow">Read profile <ArrowIcon /></span>
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </>
-        ) : (
-          <div className="leaders-duo">
-            <figure className="leaders-photo arch-only">
-              <div className="arch">
-                <Image
-                  src={leadersPhoto}
-                  alt="Apostle Chrispen Mahovo standing beside Prophetess Yvonne Mahovo, both dressed in purple"
-                  placeholder="blur"
-                  sizes="(max-width: 860px) 90vw, 420px"
-                />
-              </div>
-            </figure>
-            <div className="leaders-copy">
-              <p className="eyebrow">Meet our leaders</p>
-              <h2 id="leaders-title">Our senior leaders</h2>
-              <ul className="leaders-names">
-                <li><Link href="/about#leaders"><span>Apostle</span><strong>Chrispen Mahovo</strong></Link></li>
-                <li><Link href="/about#leaders"><span>Prophetess</span><strong>Yvonne Mahovo</strong></Link></li>
-              </ul>
-              <Link className="link-arrow" href="/about#leaders">About our leaders <ArrowIcon /></Link>
-            </div>
-          </div>
-        )}
       </div>
     </section>
   );

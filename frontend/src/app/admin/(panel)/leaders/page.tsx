@@ -7,10 +7,10 @@ const FIELDS: FieldDef[] = [
   { name: "name", label: "Name", required: "Enter their name.", max: 120 },
   { name: "role", label: "Role", placeholder: "e.g. Founder and Senior Pastor", full: true, max: 140 },
   { name: "photo", label: "Portrait", type: "image", hint: "A portrait photo, ideally taller than wide (4:5)." },
-  { name: "summary", label: "Short introduction", type: "textarea", rows: 2, max: 300, full: true, hint: "Shown on the About page." },
+  { name: "summary", label: "Short introduction", type: "textarea", rows: 2, max: 300, full: true, hint: "Shown at the top of their profile page and when the page is shared." },
   { name: "biography", label: "Biography", type: "textarea", rows: 8, full: true, hint: "Leave a blank line between paragraphs." },
   { name: "ministry", label: "Ministry and calling", type: "textarea", full: true, hint: "Optional." },
-  { name: "is_published", label: "Show on the website", type: "checkbox", hint: "Until a leader is shown, the About page uses the leaders' photo and names." },
+  { name: "is_published", label: "Show on the website", type: "checkbox", hint: "The home and About pages always show the leaders' photo. Once a leader is shown, a link to their profile appears on the About page." },
 ];
 
 export default function LeadersAdminPage() {
