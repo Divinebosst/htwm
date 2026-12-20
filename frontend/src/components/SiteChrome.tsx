@@ -1,9 +1,9 @@
-/* Top bar and footer. They read phone numbers and links from the backend. */
+/* Top bar and footer. They read contact details and links from the backend. */
 import Link from "next/link";
-import { getSettings } from "@/lib/api";
-import { telHref } from "@/lib/format";
+import { getServiceTimes, getSettings } from "@/lib/api";
+import { directionsUrl, serviceTime, telHref, whatsappChat } from "@/lib/format";
 import { Brand } from "./SiteHeader";
-import { FacebookIcon, PhoneIcon, YoutubeIcon } from "./icons";
+import { DirectionsIcon, FacebookIcon, MailIcon, PhoneIcon, WhatsAppIcon, YoutubeIcon } from "./icons";
 
 export async function TopBar() {
   const s = await getSettings();
@@ -16,21 +16,25 @@ export async function TopBar() {
         </p>
         <div className="topbar-links">
           {phone && (
-            <a href={telHref(phone)}>
+            <a href={telHref(phone)} aria-label={`Call ${phone}`}>
               <PhoneIcon />
-              {phone}
+              <span>{phone}</span>
+            </a>
+          )}
+          {s.whatsapp && (
+            <a href={whatsappChat(s.whatsapp)} target="_blank" rel="noopener" aria-label="Chat on WhatsApp">
+              <WhatsAppIcon />
+              <span className="hide-sm">WhatsApp</span>
             </a>
           )}
           {s.social.facebook && (
-            <a href={s.social.facebook} target="_blank" rel="noopener">
+            <a href={s.social.facebook} target="_blank" rel="noopener" aria-label="Facebook">
               <FacebookIcon />
-              Facebook
             </a>
           )}
           {s.social.youtube && (
-            <a href={s.social.youtube} target="_blank" rel="noopener">
+            <a href={s.social.youtube} target="_blank" rel="noopener" aria-label="YouTube">
               <YoutubeIcon />
-              YouTube
             </a>
           )}
         </div>
@@ -39,10 +43,29 @@ export async function TopBar() {
   );
 }
 
+const EXPLORE = [
+  ["/about", "About us"],
+  ["/about#leaders", "Our leaders"],
+  ["/sermons", "Sermons"],
+  ["/events", "Events"],
+  ["/ministries", "Ministries"],
+  ["/branches", "Branches"],
+  ["/gallery", "Photos & videos"],
+];
+const INVOLVED = [
+  ["/visit", "Plan your visit"],
+  ["/prayer", "Prayer request"],
+  ["/testimonies", "Testimonies"],
+  ["/give", "Give"],
+  ["/devotionals", "Devotionals & news"],
+  ["/store", "Church store"],
+];
+
 export async function SiteFooter() {
-  const s = await getSettings();
+  const [s, services] = await Promise.all([getSettings(), getServiceTimes()]);
+  const directions = directionsUrl(s.address, s.maps_url);
   return (
-    <footer className="site-footer" id="contact">
+    <footer className="site-footer" id="contact-footer">
       <div className="wrap">
         <div className="footer-grid">
           <div className="footer-brand">
@@ -54,45 +77,69 @@ export async function SiteFooter() {
               <br />
               Reviving nations
             </p>
-          </div>
-          <div>
-            <h4>Visit</h4>
-            <ul>
-              <li><Link href="/#about">About us</Link></li>
-              <li><Link href="/events">Events</Link></li>
-              <li><Link href="/store">Church store</Link></li>
-              <li><Link href="/#services">Service times</Link></li>
-              <li><Link href="/#watch">Watch online</Link></li>
-              <li><Link href="/#prayer">Prayer request</Link></li>
-            </ul>
-          </div>
-          <div>
-            <h4>Give</h4>
-            <ul>
-              <li><Link href="/give?type=tithe">Pay your tithe</Link></li>
-              <li><Link href="/give?type=offering">Give an offering</Link></li>
-              <li><Link href="/give?type=seed">Sow a seed</Link></li>
-              <li><Link href="/give?type=building">Building fund</Link></li>
-            </ul>
-          </div>
-          <div>
-            <h4>Contact</h4>
-            <ul>
-              {s.phones.map((p) => (
-                <li key={p}><a href={telHref(p)}>{p}</a></li>
-              ))}
-              {s.email && <li><a href={`mailto:${s.email}`}>{s.email}</a></li>}
-              {s.social.website && (
-                <li><a href={s.social.website}>{s.social.website.replace(/^https?:\/\/(www\.)?/, "")}</a></li>
+            <p className="footer-church">Omega Family Church</p>
+            <div className="footer-social">
+              {s.social.facebook && (
+                <a href={s.social.facebook} target="_blank" rel="noopener" aria-label="Facebook"><FacebookIcon /></a>
               )}
-              {s.social.facebook && <li><a href={s.social.facebook} target="_blank" rel="noopener">Facebook</a></li>}
-              {s.social.youtube && <li><a href={s.social.youtube} target="_blank" rel="noopener">YouTube</a></li>}
+              {s.social.youtube && (
+                <a href={s.social.youtube} target="_blank" rel="noopener" aria-label="YouTube"><YoutubeIcon /></a>
+              )}
+              {s.whatsapp && (
+                <a href={whatsappChat(s.whatsapp)} target="_blank" rel="noopener" aria-label="WhatsApp"><WhatsAppIcon /></a>
+              )}
+            </div>
+          </div>
+
+          <div>
+            <h2 className="footer-h">Visit us</h2>
+            {s.address && <p className="footer-address">{s.address}</p>}
+            {services.length > 0 && (
+              <ul className="footer-times">
+                {services.slice(0, 3).map((t) => {
+                  const st = serviceTime(t.start_time);
+                  return <li key={t.id}><span>{t.day_name}</span> {st.time} {st.meridiem}</li>;
+                })}
+              </ul>
+            )}
+            <ul>
+              <li><Link href="/visit">Plan your visit</Link></li>
+              {directions && (
+                <li><a href={directions} target="_blank" rel="noopener"><DirectionsIcon /> Get directions</a></li>
+              )}
+            </ul>
+          </div>
+
+          <div>
+            <h2 className="footer-h">Explore</h2>
+            <ul>{EXPLORE.map(([href, label]) => <li key={href}><Link href={href}>{label}</Link></li>)}</ul>
+          </div>
+
+          <div>
+            <h2 className="footer-h">Get involved</h2>
+            <ul>{INVOLVED.map(([href, label]) => <li key={href}><Link href={href}>{label}</Link></li>)}</ul>
+          </div>
+
+          <div>
+            <h2 className="footer-h">Contact</h2>
+            <ul className="footer-contact">
+              {s.phones.map((p) => (
+                <li key={p}><a href={telHref(p)}><PhoneIcon /> {p}</a></li>
+              ))}
+              {s.whatsapp && (
+                <li><a href={whatsappChat(s.whatsapp)} target="_blank" rel="noopener"><WhatsAppIcon /> WhatsApp us</a></li>
+              )}
+              {s.email && <li><a href={`mailto:${s.email}`}><MailIcon /> {s.email}</a></li>}
+              <li><Link href="/contact">Contact page</Link></li>
             </ul>
           </div>
         </div>
         <div className="footer-bottom">
           <p>© {CURRENT_YEAR} {s.church_name} · Omega Family Church</p>
-          <p>Healings, miracles &amp; deliverances</p>
+          <p className="footer-legal">
+            <Link href="/privacy">Privacy</Link>
+            <Link href="/terms">Terms</Link>
+          </p>
         </div>
       </div>
     </footer>

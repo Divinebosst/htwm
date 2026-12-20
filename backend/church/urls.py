@@ -10,6 +10,7 @@ urlpatterns = [
     re_path(r"^settings/?$", views.SiteSettingsView.as_view(), name="settings"),
     re_path(r"^services/?$", views.ServiceTimeList.as_view(), name="services"),
     re_path(r"^events/?$", event_list, name="event-list"),
+    re_path(r"^events/(?P<slug>[-\w]+)/ics/?$", views.event_ics, name="event-ics"),
     re_path(r"^events/(?P<slug>[-\w]+)/?$", event_detail, name="event-detail"),
     re_path(r"^giving-categories/?$", views.GivingCategoryList.as_view(), name="giving-categories"),
     re_path(r"^payments/paypal/orders/?$", payment_api.PayPalCreateOrder.as_view(), name="paypal-order"),

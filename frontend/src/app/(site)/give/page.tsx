@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import GiveForm from "@/components/GiveForm";
-import { getGivingCategories, getSettings } from "@/lib/api";
+import { getGivingCategories, getSettings, getSiteContent } from "@/lib/api";
 import { pageMetadata } from "@/lib/site";
 import { telHref } from "@/lib/format";
 
@@ -63,7 +63,7 @@ function GiveFormLoading() {
 }
 
 async function GivingFaq() {
-  const settings = await getSettings();
+  const [settings, content] = await Promise.all([getSettings(), getSiteContent()]);
   const phone = settings.phones[0];
   return (
     <section className="faq section" aria-labelledby="faq-title">
@@ -119,6 +119,13 @@ async function GivingFaq() {
               call the church office first.
             </p>
           </details>
+          {/* Questions added by the church office in the admin */}
+          {content.giving_faqs.map((f, i) => (
+            <details key={i}>
+              <summary>{f.question}</summary>
+              <p>{f.answer}</p>
+            </details>
+          ))}
         </div>
       </div>
     </section>

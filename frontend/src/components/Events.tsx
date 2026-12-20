@@ -32,12 +32,18 @@ export function EventMeta({ event, tz }: { event: ChurchEvent; tz: string }) {
   );
 }
 
+export function StatusChip({ event }: { event: ChurchEvent }) {
+  return event.status === "ongoing" ? <span className="chip chip-live"><span className="live-dot" aria-hidden />Happening now</span> : null;
+}
+
 export function FeaturedEvent({ event, tz }: { event: ChurchEvent; tz: string }) {
   const t = dateTile(event.starts_at, tz);
   return (
     <Link className="event-feature" href={`/events/${event.slug}`}>
       <Rays variant="band" />
-      <span className="chip chip-solid">{event.is_featured ? "Don't miss" : "Next up"} · {event.category_label}</span>
+      {event.status === "ongoing" ? <StatusChip event={event} /> : (
+        <span className="chip chip-solid">{event.is_featured ? "Don't miss" : "Next up"} · {event.category_label}</span>
+      )}
       <span className="big-date" aria-hidden>
         <span className="d">{t.day}</span>
         <span className="m">
@@ -61,7 +67,7 @@ export function EventRow({ event, tz }: { event: ChurchEvent; tz: string }) {
       <Link className="event-row" href={`/events/${event.slug}`}>
         <DateTile iso={event.starts_at} tz={tz} />
         <div>
-          <span className="chip">{event.category_label}</span>
+          {event.status === "ongoing" ? <StatusChip event={event} /> : <span className="chip">{event.category_label}</span>}
           <h3>{event.title}</h3>
           <span className="when">
             {eventWhen(event.starts_at, event.ends_at, tz)}
@@ -76,10 +82,18 @@ export function EventRow({ event, tz }: { event: ChurchEvent; tz: string }) {
 
 export function EventCard({ event, tz }: { event: ChurchEvent; tz: string }) {
   return (
-    <Link className={`event-card${event.is_featured ? " is-featured" : ""}`} href={`/events/${event.slug}`}>
+    <Link className={`event-card${event.is_featured ? " is-featured" : ""}${event.image_url ? " has-poster" : ""}`} href={`/events/${event.slug}`}>
+      {event.image_url && (
+        <span className="event-poster">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={event.image_url} alt="" loading="lazy" decoding="async" />
+        </span>
+      )}
       <div className="top">
         <DateTile iso={event.starts_at} tz={tz} />
-        <span className={event.is_featured ? "chip chip-solid" : "chip"}>{event.category_label}</span>
+        {event.status === "ongoing" ? <StatusChip event={event} /> : (
+          <span className={event.is_featured ? "chip chip-solid" : "chip"}>{event.category_label}</span>
+        )}
       </div>
       <h3>{event.title}</h3>
       <EventMeta event={event} tz={tz} />

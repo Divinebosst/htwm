@@ -5,16 +5,31 @@ import { useState } from "react";
 import type { Product } from "@/lib/api";
 import { addToCart } from "@/lib/cart";
 import { money } from "@/lib/format";
-import { BagIcon, CheckIcon } from "../icons";
+import { BagIcon, CheckIcon, SearchIcon } from "../icons";
 
-/** The store's items, with category buttons to narrow the list. */
+/** The store's items, with a search box and category buttons to narrow the list. */
 export default function StoreGrid({ products, currency }: { products: Product[]; currency: string }) {
   const [category, setCategory] = useState("all");
+  const [query, setQuery] = useState("");
   const categories = [...new Map(products.map((p) => [p.category, p.category_label])).entries()];
-  const shown = category === "all" ? products : products.filter((p) => p.category === category);
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  const shown = products.filter((p) => {
+    if (category !== "all" && p.category !== category) return false;
+    const text = `${p.name} ${p.summary} ${p.category_label}`.toLowerCase();
+    return words.every((w) => text.includes(w));
+  });
 
   return (
     <>
+      {products.length > 6 && (
+        <div className="filter-bar" role="search">
+          <label className="filter-search">
+            <span className="sr-only">Search the store</span>
+            <SearchIcon />
+            <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search books, music, clothing…" />
+          </label>
+        </div>
+      )}
       {categories.length > 1 && (
         <div className="st-filters" role="group" aria-label="Show">
           <button type="button" className="st-chip" aria-pressed={category === "all"} onClick={() => setCategory("all")}>
@@ -27,9 +42,17 @@ export default function StoreGrid({ products, currency }: { products: Product[];
           ))}
         </div>
       )}
-      <ul className="st-grid">
-        {shown.map((p) => <ProductCard key={p.slug} product={p} currency={currency} />)}
-      </ul>
+      {query && <p className="result-count" role="status">{shown.length} {shown.length === 1 ? "item" : "items"}</p>}
+      {shown.length ? (
+        <ul className="st-grid">
+          {shown.map((p) => <ProductCard key={p.slug} product={p} currency={currency} />)}
+        </ul>
+      ) : (
+        <div className="empty-state">
+          <h3>Nothing found</h3>
+          <p>Try another word, or <button type="button" className="filter-clear" onClick={() => { setQuery(""); setCategory("all"); }}>show everything</button>.</p>
+        </div>
+      )}
     </>
   );
 }

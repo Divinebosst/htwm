@@ -1,9 +1,13 @@
+from datetime import timezone as dt_timezone
+
+from django.http import HttpResponse
+from django.utils import timezone
 from rest_framework import generics, mixins, viewsets
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
-from .models import Event, EventRedirect, GivingCategory, ServiceTime, SiteSettings
+from .models import Event, EventQuerySet, EventRedirect, GivingCategory, ServiceTime, SiteSettings
 from .serializers import (
     EventSerializer,
     GivingCategorySerializer,
@@ -87,3 +91,32 @@ class PrayerRequestCreate(mixins.CreateModelMixin, generics.GenericAPIView):
 
     def post(self, request, *args, **kwargs):
         return self.create(request, *args, **kwargs)
+
+
+def _ics_text(value):
+    return (value or "").replace("\\", "\\\\").replace(";", "\\;").replace(",", "\\,").replace("\n", "\\n")
+
+
+def event_ics(request, slug):
+    """GET /api/events/<slug>/ics — the event as a calendar file (phones, Outlook, Apple Calendar)."""
+    event = Event.objects.published().filter(slug=slug).first()
+    if event is None:
+        redirect = EventRedirect.objects.select_related("event").filter(old_slug=slug).first()
+        event = redirect.event if redirect and redirect.event.is_published else None
+    if event is None:
+        return HttpResponse("Event not found.", status=404, content_type="text/plain")
+    fmt = "%Y%m%dT%H%M%SZ"
+    start = event.starts_at.astimezone(dt_timezone.utc)
+    end = (event.ends_at or event.starts_at + EventQuerySet.ASSUMED_LENGTH).astimezone(dt_timezone.utc)
+    site = request.build_absolute_uri("/").rstrip("/")
+    lines = [
+        "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Heal The World Ministries International//Events//EN",
+        "CALSCALE:GREGORIAN", "METHOD:PUBLISH", "BEGIN:VEVENT",
+        f"UID:event-{event.pk}@healtheworldministries", f"DTSTAMP:{timezone.now().astimezone(dt_timezone.utc):{fmt}}",
+        f"DTSTART:{start:{fmt}}", f"DTEND:{end:{fmt}}", f"SUMMARY:{_ics_text(event.title)}",
+        f"DESCRIPTION:{_ics_text(event.summary)}", f"LOCATION:{_ics_text(event.location)}",
+        f"URL:{site}/events/{event.slug}", "END:VEVENT", "END:VCALENDAR",
+    ]
+    response = HttpResponse("\r\n".join(lines) + "\r\n", content_type="text/calendar; charset=utf-8")
+    response["Content-Disposition"] = f'attachment; filename="{event.slug[:60]}.ics"'
+    return response

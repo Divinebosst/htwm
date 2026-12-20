@@ -1,10 +1,10 @@
 import Image from "next/image";
 import Link from "next/link";
-import leaders from "@/assets/leaders.jpg";
+import leadersPhoto from "@/assets/leaders.jpg";
 import logo from "@/assets/logo.png";
 import { EventRow, FeaturedEvent, NoEvents } from "@/components/Events";
-import PrayerForm from "@/components/PrayerForm";
 import Rays from "@/components/Rays";
+import YouTubeLite from "@/components/YouTubeLite";
 import {
   ArrowIcon,
   FacebookIcon,
@@ -13,64 +13,106 @@ import {
   HomeIcon,
   PlayIcon,
   PrayerIcon,
+  QuoteIcon,
   SparkleIcon,
   UnlockIcon,
+  WhatsAppIcon,
   YoutubeIcon,
 } from "@/components/icons";
-import { getServiceTimes, getSettings, getUpcomingEvents } from "@/lib/api";
-import { dateTile, serviceTime, telHref } from "@/lib/format";
+import { SectionHead, niceDate } from "@/components/ui";
+import {
+  type ChurchEvent,
+  type ServiceTime,
+  getLatestSermon,
+  getLeaders,
+  getMinistries,
+  getServiceTimes,
+  getSettings,
+  getSiteContent,
+  getTestimonies,
+  getUpcomingEvents,
+} from "@/lib/api";
+import { dateTile, serviceTime, telHref, whatsappChat } from "@/lib/format";
 
 export default function HomePage() {
   return (
     <>
       <Hero />
-      <JoinTheFamily />
+      <QuickLinks />
+      <Welcome />
+      <Leaders />
+      <LatestSermon />
       <UpcomingEvents />
-      <About />
-      <ServiceTimes />
-      <Watch />
-      <Prayer />
+      <Ministries />
+      <Testimonies />
+      <PrayerBand />
       <GiveBand />
     </>
   );
 }
 
-function Hero() {
+/* ---------------------------------------------------------------- hero */
+
+async function Hero() {
+  const [content, services, events, settings] = await Promise.all([
+    getSiteContent(), getServiceTimes(), getUpcomingEvents(6), getSettings(),
+  ]);
+  const { image_url: photo, image_alt: alt, video_id: video } = content.hero;
+  const hasMedia = Boolean(photo || video);
+  const next = events.find((e) => e.is_featured) ?? events[0];
+  const live = content.live.live;
+
   return (
-    <section className="hero" aria-labelledby="hero-title">
-      <Rays variant="hero" />
-      <div className="wrap">
-        <p className="eyebrow hero-eyebrow">Omega Family Church</p>
-        <div className="hero-copy">
-          <h1 id="hero-title">
-            Changing lives. <span className="line2">Reviving nations.</span>
-          </h1>
-          <p className="lead">
-            A family of believers who expect God to move. Come as you are and receive healing, freedom and a new
-            beginning in Christ.
-          </p>
-          <ul className="hero-pills" aria-label="Our ministry">
-            <li>Healings</li>
-            <li>Miracles</li>
-            <li>Deliverances</li>
-          </ul>
-          <div className="hero-actions">
-            <Link className="btn btn-primary" href="/#services">Plan your visit</Link>
-            <Link className="btn btn-ghost" href="/events">Upcoming events</Link>
+    <>
+      <section className={`hero${hasMedia ? " has-media" : ""}`} aria-labelledby="hero-title">
+        <Rays variant="hero" />
+        <div className="wrap">
+          <p className="eyebrow hero-eyebrow">Omega Family Church</p>
+          <div className="hero-copy">
+            <h1 id="hero-title">
+              Changing lives. <span className="line2">Reviving nations.</span>
+            </h1>
+            <p className="lead">{content.hero.intro}</p>
+            <ul className="hero-pills" aria-label="Our ministry">
+              <li>Healings</li>
+              <li>Miracles</li>
+              <li>Deliverances</li>
+            </ul>
+            <div className="hero-actions">
+              <Link className="btn btn-primary btn-lg" href="/visit">Plan your visit</Link>
+              <Link className="btn btn-ghost btn-lg" href={live ? "/watch" : "/sermons"}>
+                {live ? <><span className="live-dot red" aria-hidden /> Watch live now</> : <><PlayIcon /> Watch online</>}
+              </Link>
+            </div>
           </div>
+          {hasMedia ? (
+            <div className="hero-media">
+              {video ? (
+                <YouTubeLite id={video} title="Welcome to Heal The World Ministries" thumbnail={photo} />
+              ) : (
+                // Uploaded in the admin (already resized), so plain <img> with a fixed frame
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={photo!} alt={alt || "Worship at Omega Family Church"} fetchPriority="high" />
+              )}
+            </div>
+          ) : (
+            <VisitCard services={services} next={next} timeZone={settings.time_zone} phone={settings.phones[0]} />
+          )}
         </div>
-        <VisitCard />
-      </div>
-    </section>
+      </section>
+      {hasMedia && <ServiceStrip services={services} next={next} timeZone={settings.time_zone} />}
+    </>
   );
 }
 
-/* First thing visitors see: when they can come, and what's coming up. */
-async function VisitCard() {
-  const [services, events, settings] = await Promise.all([getServiceTimes(), getUpcomingEvents(6), getSettings()]);
-  const next = events.find((e) => e.is_featured) ?? events[0];
-  const when = next ? dateTile(next.starts_at, settings.time_zone) : null;
-  const phone = settings.phones[0];
+/* The arch card from the flier: this week's services and what's coming up. */
+function VisitCard({ services, next, timeZone, phone }: {
+  services: ServiceTime[];
+  next?: ChurchEvent;
+  timeZone: string;
+  phone?: string;
+}) {
+  const when = next ? dateTile(next.starts_at, timeZone) : null;
   return (
     <aside className="visit-card" aria-labelledby="visit-title">
       <div className="visit-card-body">
@@ -94,11 +136,13 @@ async function VisitCard() {
             Service times are coming soon.{phone && <> Call <a href={telHref(phone)}>{phone}</a> to find out more.</>}
           </p>
         )}
+        <Link className="visit-more" href="/visit">Directions &amp; what to expect <ArrowIcon /></Link>
       </div>
       {next && (
         <Link className="visit-next" href={`/events/${next.slug}`}>
           <span className="label">
-            {next.is_featured ? "Don't miss" : "Next event"} · {when?.weekday} {when?.day} {when?.month}
+            {next.status === "ongoing" ? "Happening now" : next.is_featured ? "Don't miss" : "Next event"}
+            {next.status !== "ongoing" && <> · {when?.weekday} {when?.day} {when?.month}</>}
           </span>
           <strong>{next.title}</strong>
           <ArrowIcon />
@@ -108,21 +152,52 @@ async function VisitCard() {
   );
 }
 
+/* When the hero has a photo, the week's services sit in a strip right under it. */
+function ServiceStrip({ services, next, timeZone }: { services: ServiceTime[]; next?: ChurchEvent; timeZone: string }) {
+  if (!services.length && !next) return null;
+  const when = next ? dateTile(next.starts_at, timeZone) : null;
+  return (
+    <section className="service-strip" aria-label="Service times">
+      <div className="wrap">
+        <div className="strip-card">
+          <p className="eyebrow strip-label">Join us<br />this week</p>
+          <ul className="strip-times">
+            {services.slice(0, 4).map((s) => {
+              const t = serviceTime(s.start_time);
+              return (
+                <li key={s.id}>
+                  <span className="day">{s.day_name}</span>
+                  <span className="time">{t.time}<small>{t.meridiem}</small></span>
+                  <span className="what">{s.title}</span>
+                </li>
+              );
+            })}
+          </ul>
+          {next && (
+            <Link className="strip-next" href={`/events/${next.slug}`}>
+              <span>{next.status === "ongoing" ? "Happening now" : `Next · ${when?.weekday} ${when?.day} ${when?.month}`}</span>
+              <strong>{next.title}</strong>
+            </Link>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ---------------------------------------------------------------- quick links */
+
 const ACTIONS = [
-  { href: "/#services", cls: "ac-royal", Icon: HomeIcon, title: "New here?", text: "See our service times and what to expect on your first Sunday.", go: "Plan a visit" },
-  { href: "/#prayer", cls: "ac-violet", Icon: PrayerIcon, title: "Prayer request", text: "Tell us what you are believing God for. We will stand with you.", go: "Send a request" },
-  { href: "/#watch", cls: "ac-peri", Icon: PlayIcon, title: "Watch online", text: "Catch services and teachings on YouTube and Facebook.", go: "Watch now" },
+  { href: "/visit", cls: "ac-royal", Icon: HomeIcon, title: "New here?", text: "Service times, directions and what to expect on your first visit.", go: "Plan a visit" },
+  { href: "/prayer", cls: "ac-violet", Icon: PrayerIcon, title: "Prayer request", text: "Tell us what you are believing God for. We will stand with you.", go: "Send a request" },
+  { href: "/watch", cls: "ac-peri", Icon: PlayIcon, title: "Watch online", text: "Join our services live, or catch up on recent sermons.", go: "Watch now" },
   { href: "/give", cls: "ac-gold", Icon: GiftIcon, title: "Give", text: "Tithes, offerings, seeds and the building fund.", go: "Give now" },
 ];
 
-function JoinTheFamily() {
+function QuickLinks() {
   return (
-    <section className="actions section" aria-labelledby="actions-title">
+    <section className="actions section-sm" aria-label="Get started">
       <div className="wrap">
-        <div className="section-head">
-          <p className="eyebrow">Welcome home</p>
-          <h2 id="actions-title">Join the family</h2>
-        </div>
         <div className="action-grid">
           {ACTIONS.map(({ href, cls, Icon, title, text, go }) => (
             <Link key={title} className={`action-card ${cls}`} href={href}>
@@ -138,45 +213,7 @@ function JoinTheFamily() {
   );
 }
 
-async function UpcomingEvents() {
-  const [events, settings] = await Promise.all([getUpcomingEvents(6), getSettings()]);
-  const tz = settings.time_zone;
-  // Featured event first, otherwise the soonest one
-  const featured = events.find((e) => e.is_featured) ?? events[0];
-  const rest = events.filter((e) => e !== featured).slice(0, 3);
-
-  return (
-    <section className="events section" id="events" aria-labelledby="events-title">
-      <div className="wrap">
-        <div className="head-row">
-          <div className="section-head">
-            <p className="eyebrow">What&apos;s on</p>
-            <h2 id="events-title">Upcoming events</h2>
-          </div>
-          {events.length > 0 && (
-            <Link className="link-arrow" href="/events">
-              See all events <ArrowIcon />
-            </Link>
-          )}
-        </div>
-        {featured ? (
-          <div className="events-grid">
-            <FeaturedEvent event={featured} tz={tz} />
-            {rest.length > 0 && (
-              <ul className="event-list">
-                {rest.map((e) => (
-                  <EventRow key={e.id} event={e} tz={tz} />
-                ))}
-              </ul>
-            )}
-          </div>
-        ) : (
-          <NoEvents facebook={settings.social.facebook} />
-        )}
-      </div>
-    </section>
-  );
-}
+/* ---------------------------------------------------------------- welcome */
 
 const PILLARS = [
   { Icon: HealingIcon, title: "Healings", verse: "He sent his word, and healed them, and delivered them from their destructions.", ref: "Psalm 107:20" },
@@ -184,46 +221,25 @@ const PILLARS = [
   { Icon: UnlockIcon, title: "Deliverances", verse: "If the Son therefore shall make you free, ye shall be free indeed.", ref: "John 8:36" },
 ];
 
-function About() {
+async function Welcome() {
+  const { about } = await getSiteContent();
   return (
-    <section className="about section" id="about" aria-labelledby="about-title">
+    <section className="section welcome reveal" id="about" aria-labelledby="welcome-title">
       <div className="wrap">
-        <div className="about-grid">
-          <figure className="leaders-photo">
-            <div className="arch">
-              <Image
-                src={leaders}
-                alt="Apostle Chrispen Mahovo standing beside Prophetess Yvonne Mahovo, both dressed in purple"
-                placeholder="blur"
-                sizes="(max-width: 860px) 360px, 420px"
-              />
-            </div>
-            <figcaption className="hero-caption">
-              <strong>Apostle Chrispen &amp; Prophetess Yvonne Mahovo</strong>
-              <span>Leading Heal The World Ministries International</span>
-            </figcaption>
-          </figure>
-          <div className="about-copy">
-            <p className="eyebrow">About us</p>
-            <h2 id="about-title">A ministry of healing for families and nations</h2>
-            <p className="lead">
-              Heal The World Ministries International, home of Omega Family Church, is led by Apostle Chrispen Mahovo
-              and Prophetess Yvonne Mahovo.
-            </p>
-            <p>
-              We believe that Jesus Christ is the same yesterday, today and forever, and that the power that healed
-              the sick in the Bible still heals today. Every service is a place to worship, hear the Word and receive
-              prayer for healing and deliverance.
-            </p>
-            <p>
-              Our mission is in our name: to carry the healing message of the Gospel to individuals, families,
-              communities and nations.
-            </p>
-            <dl className="vision">
-              <div><dt>Our vision</dt><dd>Changing lives, reviving nations</dd></div>
-              <div><dt>Our church</dt><dd>Omega Family Church</dd></div>
-            </dl>
+        <div className="welcome-grid">
+          <div className="welcome-copy">
+            <p className="eyebrow">Welcome to the family</p>
+            <h2 id="welcome-title">{about.welcome_heading}</h2>
+            {about.welcome.slice(0, 2).map((p, i) => (
+              <p key={i} className={i === 0 ? "lead" : undefined}>{p}</p>
+            ))}
+            <Link className="link-arrow" href="/about">More about us <ArrowIcon /></Link>
           </div>
+          <dl className="vision-card">
+            <div><dt>Our vision</dt><dd>{about.vision}</dd></div>
+            <div><dt>Our mission</dt><dd className="small">{about.mission}</dd></div>
+            <div><dt>Our church</dt><dd>Omega Family Church</dd></div>
+          </dl>
         </div>
         <ul className="pillars pillars-row" aria-label="What we believe God for">
           {PILLARS.map(({ Icon, title, verse, ref }) => (
@@ -240,40 +256,62 @@ function About() {
   );
 }
 
-async function ServiceTimes() {
-  const [services, settings] = await Promise.all([getServiceTimes(), getSettings()]);
-  const phone = settings.phones[0];
+/* ---------------------------------------------------------------- leaders */
+
+async function Leaders() {
+  const leaders = await getLeaders();
   return (
-    <section className="services section" id="services" aria-labelledby="services-title">
+    <section className="section section-mist reveal" id="leaders" aria-labelledby="leaders-title">
       <div className="wrap">
-        <div className="section-head">
-          <p className="eyebrow">Plan your visit</p>
-          <h2 id="services-title">Service times</h2>
-          <p>Everyone is welcome. Come early, find a seat, and expect God to meet you.</p>
-        </div>
-        {services.length > 0 ? (
-          <ul className="service-list">
-            {services.map((s) => {
-              const t = serviceTime(s.start_time);
-              return (
-                <li className="service" key={s.id}>
-                  <span className="day">{s.day_name}</span>
-                  <span className="time">{t.time}<small>{t.meridiem}</small></span>
-                  <h3>{s.title}</h3>
-                  {s.description && <p>{s.description}</p>}
+        {leaders.length > 0 ? (
+          <>
+            <SectionHead eyebrow="Meet our leaders" title="Leading with faith and compassion" id="leaders-title"
+              link={{ href: "/about#leaders", label: "About our leaders" }} />
+            <ul className="leader-grid">
+              {leaders.map((l) => (
+                <li key={l.slug}>
+                  <Link className="leader-card" href={`/leaders/${l.slug}`}>
+                    <span className="leader-photo">
+                      {l.photo_url ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={l.photo_url} alt={`${l.title} ${l.name}`.trim()} loading="lazy" />
+                      ) : (
+                        <Image src={logo} alt="" width={120} />
+                      )}
+                    </span>
+                    <span className="leader-text">
+                      <span className="eyebrow">{l.title}</span>
+                      <strong>{l.name}</strong>
+                      {l.role && <span className="leader-role">{l.role}</span>}
+                      {l.summary && <span className="leader-summary">{l.summary}</span>}
+                      <span className="link-arrow">Read profile <ArrowIcon /></span>
+                    </span>
+                  </Link>
                 </li>
-              );
-            })}
-          </ul>
+              ))}
+            </ul>
+          </>
         ) : (
-          <p className="lead">Service times will be posted here soon.</p>
-        )}
-        {phone && (
-          <div className="visit-note">
-            <p>
-              <strong>Need directions?</strong> Call or WhatsApp <a href={telHref(phone)}>{phone}</a> and we will
-              help you find us.
-            </p>
+          <div className="leaders-duo">
+            <figure className="leaders-photo arch-only">
+              <div className="arch">
+                <Image
+                  src={leadersPhoto}
+                  alt="Apostle Chrispen Mahovo standing beside Prophetess Yvonne Mahovo, both dressed in purple"
+                  placeholder="blur"
+                  sizes="(max-width: 860px) 90vw, 420px"
+                />
+              </div>
+            </figure>
+            <div className="leaders-copy">
+              <p className="eyebrow">Meet our leaders</p>
+              <h2 id="leaders-title">Our senior leaders</h2>
+              <ul className="leaders-names">
+                <li><Link href="/about#leaders"><span>Apostle</span><strong>Chrispen Mahovo</strong></Link></li>
+                <li><Link href="/about#leaders"><span>Prophetess</span><strong>Yvonne Mahovo</strong></Link></li>
+              </ul>
+              <Link className="link-arrow" href="/about#leaders">About our leaders <ArrowIcon /></Link>
+            </div>
           </div>
         )}
       </div>
@@ -281,21 +319,53 @@ async function ServiceTimes() {
   );
 }
 
-async function Watch() {
-  const { social } = await getSettings();
+/* ---------------------------------------------------------------- latest sermon + watch */
+
+async function LatestSermon() {
+  const [sermon, settings, content] = await Promise.all([getLatestSermon(), getSettings(), getSiteContent()]);
+  const { social } = settings;
   return (
     <section className="watch" id="watch" aria-labelledby="watch-title">
       <Rays variant="band" />
       <div className="wrap">
         <div className="watch-copy">
-          <p className="eyebrow">Watch online</p>
-          <h2 id="watch-title">Church wherever you are</h2>
-          <p>
-            Follow Apostle Chrispen Mahovo for sermons, live services and testimonies. Share them with someone who
-            needs a touch from God today.
-          </p>
+          <p className="eyebrow">{sermon ? "Latest sermon" : "Watch online"}</p>
+          {sermon ? (
+            <>
+              <h2 id="watch-title">{sermon.title}</h2>
+              <p className="watch-meta">
+                {[sermon.speaker, niceDate(sermon.preached_on), sermon.scripture].filter(Boolean).join(" · ")}
+              </p>
+              {sermon.video_id ? (
+                <YouTubeLite id={sermon.video_id} title={sermon.title} thumbnail={sermon.thumbnail_url} />
+              ) : sermon.summary ? (
+                <p>{sermon.summary}</p>
+              ) : null}
+              <Link className="link-arrow light" href={`/sermons/${sermon.slug}`}>Sermon notes &amp; more <ArrowIcon /></Link>
+            </>
+          ) : (
+            <>
+              <h2 id="watch-title">Church wherever you are</h2>
+              <p>
+                Follow Apostle Chrispen Mahovo for sermons, live services and testimonies. Share them with someone who
+                needs a touch from God today.
+              </p>
+            </>
+          )}
         </div>
         <div className="watch-links">
+          {content.live.live && (
+            <Link className="watch-link is-live" href="/watch">
+              <span className="logo live"><span className="live-dot" aria-hidden /></span>
+              <span><strong>Live now</strong><span>{content.live.title || "Join the service"}</span></span>
+              <ArrowIcon />
+            </Link>
+          )}
+          <Link className="watch-link" href="/sermons">
+            <span className="logo all"><PlayIcon style={{ color: "#fff" }} /></span>
+            <span><strong>All sermons</strong><span>Watch and listen again</span></span>
+            <ArrowIcon />
+          </Link>
           {social.youtube && (
             <a className="watch-link" href={social.youtube} target="_blank" rel="noopener">
               <span className="logo yt"><YoutubeIcon style={{ color: "#fff" }} /></span>
@@ -316,24 +386,125 @@ async function Watch() {
   );
 }
 
-async function Prayer() {
+/* ---------------------------------------------------------------- events */
+
+async function UpcomingEvents() {
+  const [events, settings] = await Promise.all([getUpcomingEvents(6), getSettings()]);
+  const tz = settings.time_zone;
+  // Featured event first, otherwise the soonest one
+  const featured = events.find((e) => e.is_featured) ?? events[0];
+  const rest = events.filter((e) => e !== featured).slice(0, 3);
+
+  return (
+    <section className="events section reveal" id="events" aria-labelledby="events-title">
+      <div className="wrap">
+        <SectionHead eyebrow="What's on" title="Upcoming events" id="events-title"
+          link={events.length > 0 ? { href: "/events", label: "See all events" } : undefined} />
+        {featured ? (
+          <div className="events-grid">
+            <FeaturedEvent event={featured} tz={tz} />
+            {rest.length > 0 && (
+              <ul className="event-list">
+                {rest.map((e) => (
+                  <EventRow key={e.id} event={e} tz={tz} />
+                ))}
+              </ul>
+            )}
+          </div>
+        ) : (
+          <NoEvents facebook={settings.social.facebook} />
+        )}
+      </div>
+    </section>
+  );
+}
+
+/* ---------------------------------------------------------------- ministries */
+
+async function Ministries() {
+  const ministries = await getMinistries();
+  if (!ministries.length) return null;
+  return (
+    <section className="section section-mist reveal" aria-labelledby="ministries-title">
+      <div className="wrap">
+        <SectionHead eyebrow="Get connected" title="Our ministries" id="ministries-title"
+          text="There is a place for everyone to grow, serve and belong."
+          link={{ href: "/ministries", label: "All ministries" }} />
+        <ul className="card-grid">
+          {ministries.slice(0, 6).map((m) => (
+            <li key={m.slug}>
+              <Link className="media-card" href={`/ministries/${m.slug}`}>
+                <span className="media-card-img">
+                  {m.image_url ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={m.image_url} alt="" loading="lazy" />
+                  ) : <span className="media-card-mark"><Image src={logo} alt="" width={64} /></span>}
+                </span>
+                <span className="media-card-body">
+                  <strong>{m.name}</strong>
+                  <span>{m.summary}</span>
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
+/* ---------------------------------------------------------------- testimonies */
+
+async function Testimonies() {
+  const featured = await getTestimonies(true);
+  const list = featured.results.length ? featured.results : (await getTestimonies()).results;
+  if (!list.length) return null;
+  return (
+    <section className="section reveal" aria-labelledby="testimonies-title">
+      <div className="wrap">
+        <SectionHead eyebrow="Testimonies" title="What God is doing" id="testimonies-title"
+          link={{ href: "/testimonies", label: "Read more testimonies" }} />
+        <ul className="testimony-grid">
+          {list.slice(0, 3).map((t) => (
+            <li key={t.id} className="testimony-card">
+              <QuoteIcon className="testimony-quote" />
+              {t.title && <h3>{t.title}</h3>}
+              <p>{t.body.length > 280 ? `${t.body.slice(0, 280).trimEnd()}…` : t.body}</p>
+              <span className="testimony-name">{t.name}</span>
+            </li>
+          ))}
+        </ul>
+        <div className="center-actions">
+          <Link className="btn btn-ghost" href="/testimonies#share">Share your testimony</Link>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ---------------------------------------------------------------- prayer + giving */
+
+async function PrayerBand() {
   const settings = await getSettings();
   return (
-    <section className="section" id="prayer" aria-labelledby="prayer-title">
-      <div className="wrap prayer-grid">
-        <div className="prayer-copy">
+    <section className="prayer-band reveal" aria-labelledby="prayer-title">
+      <div className="wrap">
+        <div className="prayer-band-copy">
           <p className="eyebrow">We are praying with you</p>
-          <h2 id="prayer-title">Send a prayer request</h2>
+          <h2 id="prayer-title">Need prayer?</h2>
           <p>
             Whatever you are facing, sickness, family trouble, finances or a battle no one else knows about, you do not
             have to carry it alone. Our prayer team will stand with you.
           </p>
-          <blockquote className="scripture">
-            “Is any sick among you? let him call for the elders of the church; and let them pray over him, anointing
-            him with oil in the name of the Lord.”<cite>James 5:14</cite>
-          </blockquote>
         </div>
-        <PrayerForm whatsapp={settings.whatsapp} phone={settings.phones[0] ?? ""} />
+        <div className="btn-row">
+          <Link className="btn btn-primary" href="/prayer"><PrayerIcon /> Send a prayer request</Link>
+          {settings.whatsapp && (
+            <a className="btn btn-ghost" href={whatsappChat(settings.whatsapp, "Hello, please pray with me.")} target="_blank" rel="noopener">
+              <WhatsAppIcon /> WhatsApp us
+            </a>
+          )}
+        </div>
       </div>
     </section>
   );
@@ -351,7 +522,7 @@ function GiveBand() {
             blessing.”<cite>Malachi 3:10</cite>
           </blockquote>
         </div>
-        <div className="btns">
+        <div className="btn-row">
           <Link className="btn btn-gold" href="/give">Give an offering</Link>
           <Link className="btn btn-primary" href="/give?type=tithe">Pay your tithe</Link>
         </div>

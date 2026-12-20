@@ -57,3 +57,36 @@ export function pageMetadata({ title, description, path, image }: {
     twitter: { card: "summary_large_image", title: shareTitle, description, images },
   };
 }
+
+/** schema.org description of the church, for search engines (local results, maps). */
+export function churchJsonLd(
+  settings: { church_name: string; phones: string[]; email: string; address: string; maps_url: string; social: { facebook: string; youtube: string } },
+  services: { day_name: string; start_time: string; title: string }[] = [],
+) {
+  const base = siteUrl();
+  return {
+    "@context": "https://schema.org",
+    "@type": "Church",
+    name: settings.church_name,
+    alternateName: "Omega Family Church",
+    url: base,
+    logo: `${base}${SHARE_IMAGE.url}`,
+    image: `${base}${SHARE_IMAGE.url}`,
+    slogan: "Changing lives. Reviving nations.",
+    ...(settings.phones[0] ? { telephone: settings.phones[0] } : {}),
+    ...(settings.email ? { email: settings.email } : {}),
+    ...(settings.address ? { address: settings.address } : {}),
+    ...(settings.maps_url ? { hasMap: settings.maps_url } : {}),
+    sameAs: [settings.social.facebook, settings.social.youtube].filter(Boolean),
+    ...(services.length
+      ? {
+          openingHoursSpecification: services.map((s) => ({
+            "@type": "OpeningHoursSpecification",
+            dayOfWeek: s.day_name,
+            opens: s.start_time.slice(0, 5),
+            description: s.title,
+          })),
+        }
+      : {}),
+  };
+}

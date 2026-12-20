@@ -259,3 +259,16 @@ class EventImprovementTests(TestCase):
             self.assertEqual(youtube_id(url), "dQw4w9WgXcQ")
         self.assertEqual(youtube_id("https://example.com"), "")
         self.assertEqual(Leader.objects.count(), 2)  # the two draft leader profiles
+
+
+class EventCalendarFileTests(TestCase):
+    def test_ics_download(self):
+        e = Event.objects.create(title="Crusade, Night 1", starts_at=timezone.now() + timedelta(days=5), summary="Come",
+                                 location="Omega Family Church")
+        res = APIClient().get(f"/api/events/{e.slug}/ics")
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res["Content-Type"], "text/calendar; charset=utf-8")
+        body = res.content.decode()
+        self.assertIn("SUMMARY:Crusade\\, Night 1", body)
+        self.assertIn("BEGIN:VEVENT", body)
+        self.assertEqual(APIClient().get("/api/events/nope/ics").status_code, 404)

@@ -18,6 +18,8 @@ export type Settings = {
   phones: string[];
   whatsapp: string;
   email: string;
+  address: string;
+  maps_url: string;
   social: { facebook: string; youtube: string; website: string };
   giving: GivingSettings;
   store: StoreSettings;
@@ -73,6 +75,10 @@ export type ChurchEvent = {
   description: string;
   image_url: string | null;
   registration_url: string;
+  maps_url: string;
+  show_countdown: boolean;
+  status: "upcoming" | "ongoing" | "past";
+  branch: { slug: string; name: string } | null;
   is_featured: boolean;
 };
 
@@ -91,6 +97,8 @@ export const FALLBACK_SETTINGS: Settings = {
   phones: ["0775 856 800"],
   whatsapp: "263775856800",
   email: "",
+  address: "",
+  maps_url: "",
   social: {
     facebook: "https://www.facebook.com/apostlemahovoperth",
     youtube: "https://www.youtube.com/results?search_query=Apostle+Chrispen+Mahovo",
@@ -112,9 +120,11 @@ export const FALLBACK_SETTINGS: Settings = {
 
 async function getJSON<T>(path: string, fallback: T): Promise<T> {
   try {
-    const res = await fetch(`${API_URL}${path}`, { headers: { Accept: "application/json" } });
+    // Caching happens once, in the "use cache" functions below (tagged, so admin edits show at once).
+    // The fetch itself must not be cached too: that copy has no tags and would outlive an edit.
+    const res = await fetch(`${API_URL}${path}`, { headers: { Accept: "application/json" }, cache: "no-store" });
     if (!res.ok) {
-      console.error(`[api] ${path} returned ${res.status}`);
+      if (res.status !== 404) console.error(`[api] ${path} returned ${res.status}`);
       return fallback;
     }
     return (await res.json()) as T;
@@ -199,4 +209,242 @@ export async function getProduct(slug: string): Promise<ProductDetail | null> {
   cacheTag("store");
   if (!/^[-\w]+$/.test(slug)) return null;
   return getJSON<ProductDetail | null>(`/api/store/products/${slug}`, null);
+}
+
+// ---------------------------------------------------------------- church content
+
+export type Paged<T> = { count: number; page: number; pages: number; page_size: number; results: T[] };
+export type Faq = { question: string; answer: string };
+export type LiveStatus = { live: boolean; url: string; title: string; until: string | null };
+
+export type SiteContent = {
+  hero: { intro: string; image_url: string | null; image_alt: string; video_id: string };
+  about: {
+    welcome_heading: string;
+    welcome: string[];
+    mission: string;
+    vision: string;
+    history: string[];
+    beliefs: string[];
+  };
+  visit: {
+    intro: string;
+    what_to_expect: string[];
+    parking: string[];
+    children: string[];
+    accessibility: string[];
+    faqs: Faq[];
+  };
+  giving_faqs: Faq[];
+  live: LiveStatus;
+  legal: { privacy: string[]; terms: string[] };
+};
+
+export const FALLBACK_CONTENT: SiteContent = {
+  hero: {
+    intro: "A family of believers who expect God to move. Come as you are and receive healing, freedom and a new beginning in Christ.",
+    image_url: null,
+    image_alt: "",
+    video_id: "",
+  },
+  about: {
+    welcome_heading: "A ministry of healing for families and nations",
+    welcome: [
+      "Heal The World Ministries International, home of Omega Family Church, is led by Apostle Chrispen Mahovo and Prophetess Yvonne Mahovo.",
+    ],
+    mission: "To carry the healing message of the Gospel to individuals, families, communities and nations.",
+    vision: "Changing lives, reviving nations",
+    history: [],
+    beliefs: [],
+  },
+  visit: { intro: "Everyone is welcome.", what_to_expect: [], parking: [], children: [], accessibility: [], faqs: [] },
+  giving_faqs: [],
+  live: { live: false, url: "", title: "", until: null },
+  legal: { privacy: [], terms: [] },
+};
+
+export type Leader = { slug: string; name: string; title: string; role: string; summary: string; photo_url: string | null };
+export type LeaderDetail = Leader & { biography: string[]; ministry: string[] };
+
+export type Sermon = {
+  slug: string;
+  title: string;
+  speaker: string;
+  series: string;
+  topic: string;
+  scripture: string;
+  preached_on: string;
+  summary: string;
+  video_id: string;
+  thumbnail_url: string | null;
+  audio_src: string | null;
+  is_featured: boolean;
+};
+export type SermonDetail = Sermon & { description: string[]; youtube_url: string; related: Sermon[] };
+export type SermonFilters = { speakers: string[]; series: string[]; topics: string[]; years: number[] };
+
+export type Ministry = {
+  id: number;
+  slug: string;
+  name: string;
+  summary: string;
+  image_url: string | null;
+  leader_name: string;
+  meeting_times: string[];
+};
+export type MinistryDetail = Ministry & { description: string[] };
+
+export type Branch = {
+  id: number;
+  slug: string;
+  name: string;
+  country: string;
+  city: string;
+  address: string;
+  maps_url: string;
+  pastor_name: string;
+  phone: string;
+  whatsapp: string;
+  email: string;
+  service_times: string[];
+  photo_url: string | null;
+};
+export type BranchDetail = Branch & {
+  description: string[];
+  events: { slug: string; title: string; starts_at: string; ends_at: string | null; location: string }[];
+};
+
+export type Post = {
+  slug: string;
+  title: string;
+  kind: string;
+  kind_label: string;
+  topic: string;
+  summary: string;
+  scripture_ref: string;
+  image_url: string | null;
+  author: string;
+  publish_at: string;
+  is_featured: boolean;
+};
+export type PostDetail = Post & { scripture_text: string; body: string[]; more: Post[] };
+
+export type Album = { slug: string; title: string; category: string; happened_on: string | null; cover_url: string | null; count: number };
+export type AlbumItem = { id: number; image_url: string | null; video_id: string | null; thumbnail_url: string | null; caption: string };
+export type AlbumDetail = Album & { description: string; items: AlbumItem[]; event: { slug: string; title: string } | null };
+
+export type Testimony = { id: number; name: string; title: string; body: string; video_id: string | null; is_featured: boolean; published_at: string };
+
+const NONE_PAGED = { count: 0, page: 1, pages: 1, page_size: 12, results: [] };
+const okSlug = (slug: string) => /^[-\w]+$/.test(slug);
+
+export async function getSiteContent(): Promise<SiteContent> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("content");
+  return getJSON("/api/content/site", FALLBACK_CONTENT);
+}
+
+export async function getLeaders(): Promise<Leader[]> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("content");
+  return getJSON("/api/content/leaders", []);
+}
+
+export async function getLeader(slug: string): Promise<LeaderDetail | null> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("content");
+  return okSlug(slug) ? getJSON<LeaderDetail | null>(`/api/content/leaders/${slug}`, null) : null;
+}
+
+export async function getSermons(query = ""): Promise<Paged<Sermon> & { filters: SermonFilters }> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("sermons");
+  return getJSON(`/api/content/sermons${query ? `?${query}` : ""}`, {
+    ...NONE_PAGED,
+    filters: { speakers: [], series: [], topics: [], years: [] },
+  });
+}
+
+export async function getSermon(slug: string): Promise<SermonDetail | null> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("sermons");
+  return okSlug(slug) ? getJSON<SermonDetail | null>(`/api/content/sermons/${slug}`, null) : null;
+}
+
+export async function getLatestSermon(): Promise<Sermon | null> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("sermons");
+  return getJSON<Sermon | null>("/api/content/sermons/latest", null);
+}
+
+export async function getMinistries(): Promise<Ministry[]> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("content");
+  return getJSON("/api/content/ministries", []);
+}
+
+export async function getMinistry(slug: string): Promise<MinistryDetail | null> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("content");
+  return okSlug(slug) ? getJSON<MinistryDetail | null>(`/api/content/ministries/${slug}`, null) : null;
+}
+
+export async function getBranches(): Promise<Branch[]> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("content");
+  return getJSON("/api/content/branches", []);
+}
+
+export async function getBranch(slug: string): Promise<BranchDetail | null> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("content");
+  return okSlug(slug) ? getJSON<BranchDetail | null>(`/api/content/branches/${slug}`, null) : null;
+}
+
+export async function getPosts(query = ""): Promise<Paged<Post> & { kinds: { value: string; label: string }[]; topics: string[] }> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("posts");
+  return getJSON(`/api/content/posts${query ? `?${query}` : ""}`, { ...NONE_PAGED, kinds: [], topics: [] });
+}
+
+export async function getPost(slug: string): Promise<PostDetail | null> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("posts");
+  return okSlug(slug) ? getJSON<PostDetail | null>(`/api/content/posts/${slug}`, null) : null;
+}
+
+export async function getAlbums(): Promise<Album[]> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("gallery");
+  return getJSON("/api/content/albums", []);
+}
+
+export async function getAlbum(slug: string): Promise<AlbumDetail | null> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("gallery");
+  return okSlug(slug) ? getJSON<AlbumDetail | null>(`/api/content/albums/${slug}`, null) : null;
+}
+
+export async function getTestimonies(featured = false, page = 1): Promise<Paged<Testimony>> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("testimonies");
+  const q = new URLSearchParams();
+  if (featured) q.set("featured", "1");
+  if (page > 1) q.set("page", String(page));
+  return getJSON(`/api/content/testimonies${q.size ? `?${q}` : ""}`, NONE_PAGED);
 }

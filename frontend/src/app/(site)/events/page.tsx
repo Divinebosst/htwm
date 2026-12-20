@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { EventCard, EventRow, NoEvents } from "@/components/Events";
+import { EventRow, NoEvents } from "@/components/Events";
+import EventsView from "@/components/EventsView";
 import Rays from "@/components/Rays";
 import { getPastEvents, getSettings, getUpcomingEvents } from "@/lib/api";
 import { pageMetadata } from "@/lib/site";
@@ -34,11 +35,7 @@ export default async function EventsPage() {
       <section className="section" aria-label="Event list">
         <div className="wrap">
           {upcoming.length > 0 ? (
-            <div className="event-cards">
-              {upcoming.map((e) => (
-                <EventCard key={e.id} event={e} tz={tz} />
-              ))}
-            </div>
+            <EventsView events={upcoming} tz={tz} />
           ) : (
             <NoEvents facebook={settings.social.facebook} />
           )}

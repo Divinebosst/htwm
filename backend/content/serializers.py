@@ -30,7 +30,7 @@ class SiteContentSerializer(serializers.BaseSerializer):
                 "mission": c.mission,
                 "vision": c.vision,
                 "history": paragraphs(c.history),
-                "beliefs": paragraphs(c.beliefs),
+                "beliefs": lines(c.beliefs),
             },
             "visit": {
                 "intro": c.visit_intro,

@@ -289,3 +289,107 @@ export const TruckIcon = (p: P) => (
     <circle cx="17" cy="18" r="2" />
   </svg>
 );
+
+/* WhatsApp logo (Simple Icons, CC0) */
+export const WhatsAppIcon = (p: P) => (
+  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden {...p}>
+    <path d="M17.47 14.38c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.16-.17.2-.35.22-.64.08-.3-.15-1.26-.47-2.39-1.48-.88-.79-1.48-1.76-1.65-2.06-.17-.3-.02-.46.13-.6.13-.14.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.03-.52-.07-.15-.67-1.61-.91-2.2-.25-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.8.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.07 2.88 1.21 3.07.15.2 2.1 3.2 5.08 4.49.71.3 1.26.49 1.7.63.71.22 1.36.19 1.87.12.57-.09 1.76-.72 2-1.42.25-.69.25-1.29.18-1.41-.08-.13-.28-.2-.57-.35m-5.42 7.4h-.01a9.87 9.87 0 0 1-5.03-1.38l-.36-.21-3.74.98 1-3.65-.24-.37a9.86 9.86 0 0 1-1.51-5.26c0-5.45 4.44-9.88 9.89-9.88 2.64 0 5.12 1.03 6.99 2.9a9.83 9.83 0 0 1 2.89 6.99c0 5.45-4.44 9.88-9.88 9.88m8.41-18.3A11.82 11.82 0 0 0 12.05 0C5.5 0 .16 5.34.16 11.89c0 2.1.55 4.14 1.59 5.95L.06 24l6.3-1.65a11.88 11.88 0 0 0 5.68 1.45h.01c6.55 0 11.89-5.34 11.89-11.89a11.82 11.82 0 0 0-3.48-8.41Z" />
+  </svg>
+);
+
+export const ChevronIcon = (p: P) => (
+  <svg {...stroke} {...p}>
+    <path d="m6 9 6 6 6-6" />
+  </svg>
+);
+
+export const SearchIcon = (p: P) => (
+  <svg {...stroke} {...p}>
+    <circle cx="11" cy="11" r="7" />
+    <path d="m20 20-3.5-3.5" />
+  </svg>
+);
+
+export const MailIcon = (p: P) => (
+  <svg {...stroke} {...p}>
+    <rect x="3" y="5" width="18" height="14" rx="2" />
+    <path d="m3 7 9 6 9-6" />
+  </svg>
+);
+
+export const DirectionsIcon = (p: P) => (
+  <svg {...stroke} {...p}>
+    <path d="M12 2 2 12l10 10 10-10L12 2z" />
+    <path d="M9 13v-2h5M12 8l2.5 3L12 14" />
+  </svg>
+);
+
+export const HeadphonesIcon = (p: P) => (
+  <svg {...stroke} {...p}>
+    <path d="M4 15v-3a8 8 0 0 1 16 0v3" />
+    <rect x="3" y="14" width="4" height="7" rx="1.5" />
+    <rect x="17" y="14" width="4" height="7" rx="1.5" />
+  </svg>
+);
+
+export const BookIcon = (p: P) => (
+  <svg {...stroke} {...p}>
+    <path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2V5z" />
+    <path d="M4 19a2 2 0 0 1 2-2h13" />
+  </svg>
+);
+
+export const ImageIcon = (p: P) => (
+  <svg {...stroke} {...p}>
+    <rect x="3" y="4" width="18" height="16" rx="2" />
+    <circle cx="9" cy="10" r="2" />
+    <path d="m21 16-5-5-9 9" />
+  </svg>
+);
+
+export const QuoteIcon = (p: P) => (
+  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden {...p}>
+    <path d="M9.6 5C5.9 6.3 3.6 9.3 3.6 13.4V19h6.6v-6.4H6.9c.1-2.5 1.5-4.4 3.8-5.4L9.6 5zm10.2 0c-3.7 1.3-6 4.3-6 8.4V19h6.6v-6.4h-3.3c.1-2.5 1.5-4.4 3.8-5.4L19.8 5z" />
+  </svg>
+);
+
+export const HeartIcon = (p: P) => (
+  <svg {...stroke} {...p}>
+    <path d="M20.8 5.6a5.5 5.5 0 0 0-7.8 0L12 6.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 22l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z" />
+  </svg>
+);
+
+export const ChurchIcon = (p: P) => (
+  <svg {...stroke} {...p}>
+    <path d="M12 2v4M10 4h4M6 21V11l6-5 6 5v10" />
+    <path d="M3 21h18M10 21v-4a2 2 0 0 1 4 0v4" />
+  </svg>
+);
+
+export const DownloadIcon = (p: P) => (
+  <svg {...stroke} {...p}>
+    <path d="M12 3v12M7 10l5 5 5-5M5 21h14" />
+  </svg>
+);
+
+export const LinkIcon = (p: P) => (
+  <svg {...stroke} {...p}>
+    <path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7" />
+    <path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7" />
+  </svg>
+);
+
+export const GridIcon = (p: P) => (
+  <svg {...stroke} {...p}>
+    <rect x="3" y="3" width="7" height="7" rx="1.5" />
+    <rect x="14" y="3" width="7" height="7" rx="1.5" />
+    <rect x="3" y="14" width="7" height="7" rx="1.5" />
+    <rect x="14" y="14" width="7" height="7" rx="1.5" />
+  </svg>
+);
+
+export const ListIcon = (p: P) => (
+  <svg {...stroke} {...p}>
+    <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" />
+  </svg>
+);

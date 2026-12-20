@@ -99,3 +99,16 @@ export function money(amount: string | number, currency: string) {
     Number.isFinite(value) ? value : 0,
   );
 }
+
+/** wa.me link: opens WhatsApp (app or web), never the phone dialler */
+export function whatsappChat(number: string, text = "") {
+  const digits = number.replace(/\D/g, "");
+  return `https://wa.me/${digits}${text ? `?text=${encodeURIComponent(text)}` : ""}`;
+}
+
+/** Google Maps directions: the saved map link, or a search for the address */
+export function directionsUrl(address: string, mapsUrl = "") {
+  if (mapsUrl) return mapsUrl;
+  if (!address.trim()) return "";
+  return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(address.replace(/\s+/g, " ").trim())}`;
+}
