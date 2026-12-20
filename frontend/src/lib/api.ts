@@ -134,11 +134,31 @@ async function getJSON<T>(path: string, fallback: T): Promise<T> {
   }
 }
 
+/*
+  The website may be built or served while the backend is still a version behind
+  (deploys of the two parts don't happen at the same moment). Fields added to the
+  API later are filled with safe defaults here, so a missing one never breaks a page.
+*/
+const ASSUMED_EVENT_HOURS = 3; // as the backend: an event with no end time lasts 3 hours
+
+function eventStatus(e: Pick<ChurchEvent, "starts_at" | "ends_at">): ChurchEvent["status"] {
+  const now = Date.now();
+  const start = Date.parse(e.starts_at);
+  const end = e.ends_at ? Date.parse(e.ends_at) : start + ASSUMED_EVENT_HOURS * 3600_000;
+  if (Number.isNaN(start) || now < start) return "upcoming";
+  return now <= end ? "ongoing" : "past";
+}
+
+function withEventDefaults(e: ChurchEvent): ChurchEvent {
+  return { ...e, maps_url: e.maps_url ?? "", show_countdown: e.show_countdown ?? false,
+    branch: e.branch ?? null, status: e.status ?? eventStatus(e) };
+}
+
 export async function getSettings(): Promise<Settings> {
   "use cache";
   cacheLife("minutes");
   cacheTag("settings");
-  return getJSON("/api/settings", FALLBACK_SETTINGS);
+  return { ...FALLBACK_SETTINGS, ...(await getJSON("/api/settings", FALLBACK_SETTINGS)) };
 }
 
 export async function getServiceTimes(): Promise<ServiceTime[]> {
@@ -152,14 +172,14 @@ export async function getUpcomingEvents(limit = 0): Promise<ChurchEvent[]> {
   "use cache";
   cacheLife("minutes");
   cacheTag("events");
-  return getJSON(`/api/events${limit ? `?limit=${limit}` : ""}`, []);
+  return (await getJSON<ChurchEvent[]>(`/api/events${limit ? `?limit=${limit}` : ""}`, [])).map(withEventDefaults);
 }
 
 export async function getPastEvents(limit = 6): Promise<ChurchEvent[]> {
   "use cache";
   cacheLife("minutes");
   cacheTag("events");
-  return getJSON(`/api/events?when=past&limit=${limit}`, []);
+  return (await getJSON<ChurchEvent[]>(`/api/events?when=past&limit=${limit}`, [])).map(withEventDefaults);
 }
 
 export async function getEvent(slug: string): Promise<ChurchEvent | null> {
@@ -167,7 +187,8 @@ export async function getEvent(slug: string): Promise<ChurchEvent | null> {
   cacheLife("minutes");
   cacheTag("events", `event-${slug}`);
   if (!/^[-\w]+$/.test(slug)) return null;
-  return getJSON<ChurchEvent | null>(`/api/events/${slug}`, null);
+  const event = await getJSON<ChurchEvent | null>(`/api/events/${slug}`, null);
+  return event && withEventDefaults(event);
 }
 
 export async function getGivingCategories(): Promise<GivingCategory[]> {
@@ -342,7 +363,7 @@ export async function getSiteContent(): Promise<SiteContent> {
   "use cache";
   cacheLife("minutes");
   cacheTag("content");
-  return getJSON("/api/content/site", FALLBACK_CONTENT);
+  return { ...FALLBACK_CONTENT, ...(await getJSON("/api/content/site", FALLBACK_CONTENT)) };
 }
 
 export async function getLeaders(): Promise<Leader[]> {
