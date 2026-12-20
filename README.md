@@ -4,14 +4,34 @@ Church website for **Heal The World Ministries International (Omega Family Churc
 
 | Part | Built with | What it does |
 |---|---|---|
-| `frontend/` | Next.js 16 (React, TypeScript) | The public website (home page with upcoming events, events pages, giving page, church store, prayer request form) and the **staff admin** at `/admin` |
-| `backend/` | Django 5.2 + Django REST Framework | The API, staff sign-in, roles and permissions, and the audit log |
+| `frontend/` | Next.js 16 (React, TypeScript) | The public website (see [Pages](#pages-on-the-website)) and the **staff admin** at `/admin` |
+| `backend/` | Django 5.2 + Django REST Framework | The API, staff sign-in, roles and permissions, the audit log, payments, and the church content (sermons, devotionals, gallery, testimonies…) |
 
 ```
 Visitor ─────► Next.js website ──(/api/*)──► Django API ──► database
 Church staff ─► /admin pages ────┘                │
                                                   └─► audit log (every sign-in and change)
 ```
+
+## Pages on the website
+
+| Page | What's on it | Edited in the admin under |
+|---|---|---|
+| `/` Home | Welcome, service times, next event, leaders, latest sermon, ministries, testimonies, prayer and giving | Website text, Service times, Events, Sermons |
+| `/visit` Plan your visit | Service times, address and map, what to expect, parking, children, accessibility, questions, a "let us know you're coming" form | Website text, Service times, Church settings |
+| `/about`, `/leaders/<name>` | Mission, vision, history, beliefs; the leaders' profiles | Website text, Leaders |
+| `/sermons`, `/sermons/<name>` | Sermon library with search and filters (speaker, series, topic, year), video and audio | Sermons |
+| `/watch` | The live service when the church is live, otherwise the latest sermon | Live stream |
+| `/events`, `/events/<name>` | Upcoming and past events, list or calendar view, countdown, add to calendar, share | Events |
+| `/ministries`, `/branches` | Each ministry and branch with its own page and a "get in touch" form | Ministries, Branches |
+| `/devotionals` | Devotionals, articles and announcements, filtered by type and topic | Devotionals & news |
+| `/gallery` | Photo and video albums, linked to events | Photos & videos |
+| `/testimonies` | Testimonies, and a form to send one. **Nothing is published until staff approve it**, and only with the sender's consent | Testimonies |
+| `/prayer` | Prayer and counselling requests (never published) | Prayer requests |
+| `/give`, `/store` | Online giving and the church store | Giving, Store |
+| `/contact`, `/privacy`, `/terms` | Contact details and form; privacy notice and terms | Church settings, Website text |
+
+Forms on the visit, ministry, branch and contact pages arrive under **Enquiries** in the admin. Search engines get a sitemap (`/sitemap.xml`), a `robots.txt` that keeps out `/admin` and `/api`, and structured data for the church, events, sermons, articles and branches.
 
 ## The staff admin (`/admin`)
 
@@ -24,6 +44,13 @@ Staff sign in at **`/admin`** on the website (for example `http://localhost:3000
 | Dashboard | ✓ | ✓ | ✓ | ✓ |
 | Add and edit events (with pictures) | ✓ | ✓ | ✓ | ✓ |
 | Edit service times | ✓ | ✓ | ✓ | ✓ |
+| Add photo albums and videos to the gallery | ✓ | ✓ | ✓ | ✓ |
+| Go live / end the live service | ✓ | ✓ | ✓ | ✓ |
+| Add and edit sermons | ✓ | ✓ | ✓ | |
+| Add devotionals, articles and announcements | ✓ | ✓ | ✓ | |
+| Review testimonies (approve or decline) | ✓ | ✓ | ✓ | |
+| Read and answer enquiries (visits, ministries, branches, contact form) | ✓ | ✓ | ✓ | |
+| Edit website text, leaders, ministries, branches and questions (FAQs) | ✓ | ✓ | | |
 | Read prayer requests | ✓ | ✓ | ✓ | |
 | Read **private** prayer requests | ✓ | | ✓ | |
 | Update prayer requests (status, notes) | ✓ | | ✓ | |
@@ -46,11 +73,11 @@ The rules live in one file, `backend/accounts/roles.py`. The API checks them on 
 
 ### Audit log
 
-The audit log records every sign-in, failed sign-in, sign-out, password change or reset, refused access attempt, and every create, change and delete of events, service times, settings, giving categories, gifts, prayer requests and staff accounts. Each entry has who did it (and their role at the time), when, from which IP address and device, and what changed (before and after).
+The audit log records every sign-in, failed sign-in, sign-out, password change or reset, refused access attempt, and every create, change and delete of events, service times, settings, giving categories, gifts, prayer requests, store items and orders, sermons, devotionals, gallery albums, testimonies, enquiries, website text, leaders, ministries, branches and staff accounts. Each entry has who did it (and their role at the time), when, from which IP address and device, and what changed (before and after).
 
 - Entries **can't be edited or deleted** by anyone, through the admin or the code.
-- Personal details stay out of the log: for prayer requests only the type, privacy flag and status are recorded, never the name, contact or message.
-- Changes made on the public website (prayer requests) are logged as "Public website". Payments confirmed by PayPal or Paynow are logged as "Online payments", and unfinished payments closed after a day as "System".
+- Personal details stay out of the log: for prayer requests, testimonies and enquiries only the type, flags and status are recorded, never the name, contact details or message.
+- Changes made on the public website (prayer requests, testimonies, enquiries) are logged as "Public website". Payments confirmed by PayPal or Paynow are logged as "Online payments", and unfinished payments closed after a day as "System".
 
 ### Other protections
 
@@ -90,6 +117,8 @@ python manage.py load_sample_store
 python manage.py runserver
 ```
 
+`migrate` also adds **draft** profiles for the two leaders (not published until you add a photo and biography) and a **draft** privacy notice and terms for the church to review. Nothing you have already entered is overwritten.
+
 `load_sample_content` adds **example** service times and six **example** events so the site isn't empty. Edit or delete them in the admin, or remove them all with `python manage.py load_sample_content --clear`. `load_sample_store` does the same for the store (see [Church store](#church-store)).
 
 ### 2. Frontend (Next.js)
@@ -114,6 +143,12 @@ Open http://localhost:3000 for the website and http://localhost:3000/admin for t
 5. **WhatsApp number**: set to `263775856800` (0775 856 800 with Zimbabwe's code). Prayer requests that fail to send go here.
 6. **Time zone**: event times are shown in `Africa/Harare`. Change `DJANGO_TIME_ZONE` if the church is elsewhere.
 7. **Photos**: the logo was cut from the flier. Replace `frontend/src/assets/logo.png` with a sharper original. The leaders' photo is `frontend/src/assets/leaders.jpg`.
+
+8. **Church address and map link**: enter them under **Church settings** (they are blank so nothing made up is shown). The visit page, contact page, footer and search engines use them.
+9. **Website text**: under **Website text**, check the welcome, history, beliefs (one per line), visit details, and the draft privacy notice and terms.
+10. **Leaders**: add portraits and biographies to the two draft leader profiles, then tick **Show on the website**.
+11. **Live services**: under **Live stream**, staff can press **Go live** with the YouTube or Facebook link. For automatic detection, add the YouTube channel ID there and set `YOUTUBE_API_KEY` on the backend (see `backend/.env.example`).
+12. **Sermons, ministries, branches, devotionals, photos**: these start empty and their pages say so politely until you add the first item.
 
 Edits made in the admin show on the website straight away. A single event's own page may show the old version for one more page load while it rebuilds; everything updates within a minute at most.
 
@@ -254,6 +289,14 @@ Public:
 | POST | `/api/store/checkout/paypal`, `/checkout/paypal/<order id>/capture` | Order and pay with PayPal or a card |
 | POST | `/api/store/checkout/mobile`, `/api/store/orders/<id>/otp` | Order and pay with mobile money |
 | GET | `/api/store/orders/<id>` | An order's status and receipt (private link for the buyer) |
+| GET | `/api/events/<slug>/ics` | Add an event to a calendar |
+| GET | `/api/content/site`, `/api/content/live` | Website text and questions; whether the church is live now |
+| GET | `/api/content/sermons`, `/sermons/latest`, `/sermons/<slug>` | Sermons. `?q=`, `?speaker=`, `?series=`, `?topic=`, `?year=`, `?page=` |
+| GET | `/api/content/posts`, `/posts/<slug>` | Devotionals, articles, announcements. `?kind=`, `?topic=`, `?q=` |
+| GET | `/api/content/leaders`, `/ministries`, `/branches`, `/albums` (and `/<slug>`) | Leaders, ministries, branches, gallery albums |
+| GET | `/api/content/testimonies` | Approved testimonies only. `?featured=1` |
+| POST | `/api/content/testimonies` | Sends a testimony for review (never published automatically) |
+| POST | `/api/content/enquiries` | Visit, ministry, branch and contact forms |
 
 Staff (session cookie + CSRF token; permissions as in the roles table):
 
@@ -271,11 +314,14 @@ Staff (session cookie + CSRF token; permissions as in the roles table):
 | `/api/admin/store/orders`, `/orders/<id>` | Store orders and their status |
 | `/api/admin/store/settings` | Delivery fee and collection/delivery notes |
 | `/api/admin/users`, `/users/<id>`, `/users/<id>/reset-password` | Staff accounts |
+| `/api/admin/content/sermons`, `posts`, `albums`, `album-items`, `testimonies`, `enquiries`, `leaders`, `ministries`, `branches`, `faqs` (each with `/<id>` and `/<id>/files`) | Church content and its pictures or audio |
+| `/api/admin/content/albums/<id>/photos` | Upload many photos to an album at once |
+| `/api/admin/content/site`, `/site/files`, `/live` | Website text and the home page picture; the live service |
 | `/api/admin/audit` | Audit log with filters |
 
 ## Tests and checks
 
 ```bash
-cd backend && python manage.py test              # 83 tests: API, every role, accounts, audit log, payments, store
+cd backend && python manage.py test              # 104 tests: API, every role, accounts, audit log, payments, store, church content
 cd frontend && npm run lint && npx tsc --noEmit  # code checks
 ```

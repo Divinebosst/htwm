@@ -3,6 +3,7 @@ import Link from "next/link";
 import leadersPhoto from "@/assets/leaders.jpg";
 import logo from "@/assets/logo.png";
 import { EventRow, FeaturedEvent, NoEvents } from "@/components/Events";
+import JsonLd from "@/components/JsonLd";
 import Rays from "@/components/Rays";
 import YouTubeLite from "@/components/YouTubeLite";
 import {
@@ -33,6 +34,7 @@ import {
   getUpcomingEvents,
 } from "@/lib/api";
 import { dateTile, serviceTime, telHref, whatsappChat } from "@/lib/format";
+import { churchJsonLd } from "@/lib/site";
 
 export default function HomePage() {
   return (
@@ -64,6 +66,7 @@ async function Hero() {
 
   return (
     <>
+      <JsonLd data={churchJsonLd(settings, services)} />
       <section className={`hero${hasMedia ? " has-media" : ""}`} aria-labelledby="hero-title">
         <Rays variant="hero" />
         <div className="wrap">
