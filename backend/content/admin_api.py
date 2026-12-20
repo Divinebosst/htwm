@@ -33,14 +33,21 @@ def file_fields(model):
     return [f for f in model._meta.fields if isinstance(f, models.FileField)]
 
 
-def make_serializer(model, read_only=(), validate=None):
-    """A serializer with every field except files, plus "<file>_url" for each file."""
+def make_serializer(model, read_only=(), validate=None, extras=None):
+    """A serializer with every field except files, plus "<file>_url" for each file
+    and any read-only extras ({name: function(obj)})."""
     files = file_fields(model)
     attrs = {}
+    for name, fn in (extras or {}).items():
+        attrs[name] = serializers.SerializerMethodField()
+        attrs[f"get_{name}"] = (lambda f: lambda self, obj: f(obj))(fn)
+    names = {fl.name for fl in model._meta.fields}
     for f in files:
-        attrs[f"{f.name}_url"] = serializers.SerializerMethodField()
-        attrs[f"get_{f.name}_url"] = (lambda name: lambda self, obj: getattr(obj, name).url if getattr(obj, name)
-                                      else None)(f.name)
+        # "audio" next to an "audio_url" link field becomes "audio_file_url"
+        key = f"{f.name}_url" if f"{f.name}_url" not in names else f"{f.name}_file_url"
+        attrs[key] = serializers.SerializerMethodField()
+        attrs[f"get_{key}"] = (lambda name: lambda self, obj: getattr(obj, name).url if getattr(obj, name)
+                               else None)(f.name)
     if validate:
         attrs["validate"] = lambda self, data: validate(self, data)
     meta = type("Meta", (), {
@@ -57,12 +64,12 @@ class Resource:
     """List/add/edit/delete/upload for one model, with one permission (or separate read and write ones)."""
 
     def __init__(self, path, model, perm, write_perm=None, *, search=(), filters=(), read_only=(), validate=None,
-                 can_create=True, ordering=None):
+                 can_create=True, ordering=None, extras=None):
         self.path, self.model = path, model
         self.read_perm, self.write_perm = perm, write_perm or perm
         self.search, self.filters, self.ordering = search, filters, ordering
         self.can_create = can_create
-        self.serializer = make_serializer(model, read_only, validate)
+        self.serializer = make_serializer(model, read_only, validate, extras)
         self.files = {f.name: f for f in file_fields(model)}
 
     def queryset(self, request):
@@ -204,16 +211,21 @@ RESOURCES = [
     Resource("branches", Branch, "content.edit", search=("name", "city", "country", "address")),
     Resource("faqs", FaqItem, "content.edit", filters=("section",), search=("question",)),
     Resource("sermons", Sermon, "sermons.edit", search=("title", "speaker", "series", "topic", "scripture")),
-    Resource("posts", Post, "posts.edit", filters=("kind",), search=("title", "topic", "summary")),
-    Resource("albums", Album, "gallery.edit", search=("title", "category")),
+    Resource("posts", Post, "posts.edit", filters=("kind",), search=("title", "topic", "summary"),
+             extras={"kind_label": lambda o: o.get_kind_display()}),
+    Resource("albums", Album, "gallery.edit", search=("title", "category"),
+             extras={"count": lambda o: o.items.count(), "event_title": lambda o: o.event.title if o.event else ""}),
     Resource("album-items", AlbumItem, "gallery.edit", filters=("album",), ordering=("sort_order", "id")),
     Resource("testimonies", Testimony, "testimonies.review", filters=("status",), search=("name", "title", "body"),
              read_only=("submitted_at", "published_at"), validate=testimony_rules,
-             ordering=("status", "-submitted_at")),
+             ordering=("status", "-submitted_at"), extras={"display_name": lambda o: o.display_name}),
     Resource("enquiries", Enquiry, "enquiries.view", "enquiries.edit", filters=("status", "kind"),
              search=("name", "phone", "email", "message"), can_create=False,
              read_only=("kind", "ministry", "branch", "name", "phone", "email", "visit_date", "message",
-                        "created_at")),
+                        "created_at"),
+             extras={"kind_label": lambda o: o.get_kind_display(),
+                     "ministry_name": lambda o: o.ministry.name if o.ministry else "",
+                     "branch_name": lambda o: o.branch.name if o.branch else ""}),
 ]
 
 
@@ -283,8 +295,10 @@ class LiveAdminView(StaffAPIView):
     def patch(self, request):
         c = SiteContent.load()
         data = dict(request.data)
-        # Switching on without an end time: the badge goes off by itself after three hours
-        if data.get("live_now") and not data.get("live_until") and not c.live_until:
+        # Switching on without an end time (or with one already past): the badge goes off by itself after three hours
+        until = serializers.DateTimeField(allow_null=True).to_internal_value(data["live_until"]) \
+            if data.get("live_until") else None
+        if data.get("live_now") and (until is None or until <= timezone.now()):
             data["live_until"] = (timezone.now() + timedelta(hours=3)).isoformat()
         if data.get("live_now") is False:
             data["live_until"] = None

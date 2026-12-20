@@ -308,3 +308,30 @@
 .adm-order-items { margin-bottom: 18px; }
 .adm-order-items th, .adm-order-items td { padding-block: 8px; }
 .adm-order-total td { font-weight: 800; color: var(--ink); border-top: 2px solid var(--line); }
+
+/* Content pages (ResourceAdmin) */
+.adm-res-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.adm-res-tools .adm-tabs { margin-bottom: 0; }
+.adm-res-search { flex: 0 1 300px; min-width: 200px; margin-left: auto; }
+.adm-res-search input { min-height: 42px; padding-block: 6px; }
+.adm-res-actions { width: 1%; white-space: nowrap; text-align: right; }
+.adm-res-move { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.adm-res-move button { width: 34px; height: 34px; border: 0; background: var(--surface); color: var(--ink); font-size: 1rem; cursor: pointer; }
+.adm-res-move button + button { border-left: 1px solid var(--line); }
+.adm-res-move button:hover:not(:disabled) { background: var(--mist); }
+.adm-res-move button:disabled { opacity: 0.35; cursor: default; }
+.adm-res-value { padding: 10px 14px; border-radius: 10px; background: var(--mist); color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.55; }
+.adm-res-preview { max-height: 160px; width: auto; border-radius: 10px; }
+.adm-section { margin-top: 32px; }
+.adm-section .adm-card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.adm-photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; margin-top: 12px; }
+.adm-photo { position: relative; display: grid; gap: 4px; }
+.adm-photo img, .adm-photo .adm-photo-video { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; background: var(--mist); }
+.adm-photo .adm-photo-video { display: grid; place-items: center; font-weight: 700; color: var(--muted); font-size: 0.85rem; }
+.adm-photo input { min-height: 34px; padding: 4px 8px; font-size: 0.85rem; }
+.adm-photo .adm-photo-del { position: absolute; top: 4px; right: 4px; width: 28px; height: 28px; border-radius: 50%; border: 0; background: rgb(0 0 0 / 0.6); color: #ffffff; cursor: pointer; font-size: 1rem; line-height: 1; }
+.adm-extra { display: grid; gap: 12px; margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--line); }
+.adm-extra h3 { font-size: 1.1rem; }
+.adm-live { display: grid; gap: 16px; }
+.adm-live-state { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-weight: 700; color: var(--ink); }
+.adm-nav-group { display: block; margin: 14px 0 4px; padding: 0 12px; font-family: var(--font-display); font-weight: 700; font-size: 0.75rem; letter-spacing: 0.14em; text-transform: uppercase; color: rgb(255 255 255 / 0.5); }

@@ -19,13 +19,21 @@ export const PERMISSION_LABELS: Record<string, string> = {
   "users.view": "See staff accounts",
   "users.edit": "Add and manage staff accounts",
   "audit.view": "Read the audit log",
+  "content.edit": "Edit website text, leaders, ministries and branches",
+  "sermons.edit": "Add and edit sermons",
+  "posts.edit": "Write devotionals and news",
+  "gallery.edit": "Add photos and videos",
+  "live.edit": "Switch the live stream on and off",
+  "testimonies.review": "Review and publish testimonies",
+  "enquiries.view": "Read enquiries",
+  "enquiries.edit": "Update enquiries",
 };
 
 export const ROLE_SUMMARY: Record<string, string> = {
   system_admin: "Everything, including payment details and all staff accounts.",
-  admin: "Runs the church office: events, gifts, the store, contact details and Pastor or Caretaker accounts.",
-  pastor: "Events, service times and every prayer request. Can see gifts and store orders.",
-  caretaker: "Keeps events and service times up to date.",
+  admin: "Runs the church office: events, website content, gifts, the store, contact details and Pastor or Caretaker accounts.",
+  pastor: "Events, sermons, devotionals, testimonies, enquiries and every prayer request. Can see gifts and store orders.",
+  caretaker: "Keeps events, service times, photos and the live stream up to date.",
 };
 
 export function niceField(name: string) {

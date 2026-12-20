@@ -142,6 +142,9 @@ function EventEditor({
     summary: event?.summary ?? "",
     description: event?.description ?? "",
     registration_url: event?.registration_url ?? "",
+    maps_url: event?.maps_url ?? "",
+    show_countdown: event?.show_countdown ?? false,
+    branch: event?.branch ? String(event.branch) : "",
     is_featured: event?.is_featured ?? false,
     is_published: event?.is_published ?? true,
   });
@@ -151,6 +154,8 @@ function EventEditor({
   const [failure, setFailure] = useState<ApiError | null>(null);
   const [busy, setBusy] = useState(false);
   const deviceTz = deviceTimeZone();
+  const { can } = useAuth();
+  const branches = useApi<{ id: number; name: string }[]>(can("content.edit") ? "/admin/content/branches" : null);
 
   const set = (key: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const value = e.target instanceof HTMLInputElement && e.target.type === "checkbox" ? e.target.checked : e.target.value;
@@ -167,7 +172,12 @@ function EventEditor({
 
     setBusy(true);
     setFailure(null);
-    const payload = { ...form, starts_at: fromLocalInput(form.starts_at), ends_at: fromLocalInput(form.ends_at) };
+    const payload = {
+      ...form,
+      starts_at: fromLocalInput(form.starts_at),
+      ends_at: fromLocalInput(form.ends_at),
+      branch: form.branch ? Number(form.branch) : null,
+    };
     try {
       const saved = event
         ? await api<AdminEvent>(`/admin/events/${event.id}`, { method: "PATCH", json: payload })
@@ -258,6 +268,21 @@ function EventEditor({
         <Field label="Registration link (optional)" htmlFor="ev-reg" error={errors.registration_url} full>
           <input id="ev-reg" type="url" placeholder="https://…" value={form.registration_url} onChange={set("registration_url")} />
         </Field>
+        <Field label="Google Maps link (optional)" htmlFor="ev-maps" error={errors.maps_url} full
+          hint="For a venue other than the church. Without one, Directions uses the location above or the church address.">
+          <input id="ev-maps" type="url" placeholder="https://maps.app.goo.gl/…" value={form.maps_url} onChange={set("maps_url")} />
+        </Field>
+        {branches.data && branches.data.length > 0 && (
+          <Field label="Branch (optional)" htmlFor="ev-branch" error={errors.branch}>
+            <select id="ev-branch" value={form.branch} onChange={set("branch")}>
+              <option value="">Main church</option>
+              {branches.data.map((b) => <option key={b.id} value={String(b.id)}>{b.name}</option>)}
+            </select>
+          </Field>
+        )}
+        <label className="adm-switch field">
+          <input type="checkbox" checked={form.show_countdown} onChange={set("show_countdown")} /> Show a countdown on the event page
+        </label>
         <label className="adm-switch field">
           <input type="checkbox" checked={form.is_published} onChange={set("is_published")} /> Show on the website
         </label>

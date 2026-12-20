@@ -21,13 +21,15 @@ type SettingsData = {
 const LABELS: Record<string, { label: string; hint?: string; multiline?: boolean }> = {
   church_name: { label: "Church name" },
   short_name: { label: "Short name", hint: "Used in WhatsApp messages." },
-  phone_primary: { label: "Main phone number" },
+  phone_primary: { label: "Main phone number", hint: "e.g. 0775 856 800 or +263 77 585 6800." },
   phone_secondary: { label: "Second phone number" },
   whatsapp_number: { label: "WhatsApp number", hint: "Digits only with country code, e.g. 263775856800." },
   email: { label: "Email address" },
   facebook_url: { label: "Facebook page link" },
   youtube_url: { label: "YouTube link" },
   website_url: { label: "Website address" },
+  address: { label: "Church address", hint: "Shown in the footer and on Plan your visit, with a map. One line per part of the address.", multiline: true },
+  maps_url: { label: "Google Maps link", hint: "Open the church in Google Maps, tap Share and paste the link. Used for Directions buttons." },
   currency: { label: "Giving currency", hint: "Three-letter code, e.g. USD. Must be a currency your PayPal and Paynow accounts accept." },
   preset_amounts: { label: "Quick-pick amounts", hint: "Separated by commas, e.g. 10,20,50,100" },
 };

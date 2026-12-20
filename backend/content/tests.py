@@ -191,6 +191,15 @@ class StaffContentTests(TestCase):
         self.assertIsNotNone(res.json()["live_until"])  # three hours unless staff set a time
         SiteContent.objects.update(live_until=timezone.now() - timedelta(minutes=1))
         self.assertFalse(APIClient().get("/api/content/live").json()["live"])
+        # Going live again after the old end time passed (never switched off) starts a fresh three hours
+        res = c.patch("/api/admin/content/live", {"live_now": True}, format="json")
+        self.assertTrue(res.json()["status"]["live"])
+        # Saving other changes while live keeps the end time
+        res = c.patch("/api/admin/content/live", {"live_title": "Sunday Service"}, format="json")
+        self.assertTrue(res.json()["status"]["live"])
+        # Switching off clears it
+        res = c.patch("/api/admin/content/live", {"live_now": False}, format="json")
+        self.assertEqual((res.json()["status"]["live"], res.json()["live_until"]), (False, None))
 
     @override_settings(YOUTUBE_API_KEY="key")
     def test_live_badge_from_youtube(self):

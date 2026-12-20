@@ -15,6 +15,8 @@ type Dashboard = {
     next: { id: number; title: string; starts_at: string; slug: string; is_published: boolean }[];
   };
   prayer?: { new_count: number; total_count: number };
+  enquiries?: { new_count: number };
+  testimonies?: { waiting_count: number };
   gifts?: {
     pending_count: number;
     pending_totals: Record<string, string>;
@@ -67,6 +69,20 @@ export default function DashboardPage() {
                 <span>New prayer requests</span>
                 <strong>{data.prayer.new_count}</strong>
                 <small>{data.prayer.total_count} in total{can("prayer.view_private") ? "" : " (not counting private ones)"}</small>
+              </Link>
+            )}
+            {data.enquiries && (
+              <Link className={`adm-stat${data.enquiries.new_count ? " attention" : ""}`} href="/admin/enquiries">
+                <span>New enquiries</span>
+                <strong>{data.enquiries.new_count}</strong>
+                <small>Visit plans and messages to answer</small>
+              </Link>
+            )}
+            {data.testimonies && (
+              <Link className={`adm-stat${data.testimonies.waiting_count ? " attention" : ""}`} href="/admin/testimonies">
+                <span>Testimonies to review</span>
+                <strong>{data.testimonies.waiting_count}</strong>
+                <small>Only published once approved</small>
               </Link>
             )}
             {data.gifts && (

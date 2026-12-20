@@ -3,11 +3,20 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import logo from "@/assets/logo.png";
 import {
   BagIcon,
+  BookIcon,
   CalendarIcon,
+  ChatIcon,
+  ChurchIcon,
+  GlobeIcon,
+  HeartIcon,
+  ImageIcon,
+  PlayIcon,
+  QuoteIcon,
+  YoutubeIcon,
   ClockIcon,
   DashboardIcon,
   ExternalIcon,
@@ -26,19 +35,39 @@ import {
 import { useAuth } from "./auth";
 import { Loading, ToastProvider } from "./ui";
 
-export const NAV = [
+type NavItem = { href: string; label: string; perm: string; Icon: (p: { className?: string }) => React.ReactNode; group?: string };
+
+export const NAV: NavItem[] = [
   { href: "/admin", label: "Dashboard", perm: "dashboard.view", Icon: DashboardIcon },
-  { href: "/admin/events", label: "Events", perm: "events.edit", Icon: CalendarIcon },
+  { group: "Church life", href: "/admin/events", label: "Events", perm: "events.edit", Icon: CalendarIcon },
   { href: "/admin/services", label: "Service times", perm: "services.edit", Icon: ClockIcon },
-  { href: "/admin/prayer", label: "Prayer requests", perm: "prayer.view", Icon: PrayerIcon },
-  { href: "/admin/gifts", label: "Gifts", perm: "gifts.view", Icon: GiftIcon },
+  { href: "/admin/live", label: "Live stream", perm: "live.edit", Icon: YoutubeIcon },
+  { href: "/admin/sermons", label: "Sermons", perm: "sermons.edit", Icon: PlayIcon },
+  { href: "/admin/devotionals", label: "Devotionals & news", perm: "posts.edit", Icon: BookIcon },
+  { href: "/admin/gallery", label: "Photos & videos", perm: "gallery.edit", Icon: ImageIcon },
+  { group: "From visitors", href: "/admin/prayer", label: "Prayer requests", perm: "prayer.view", Icon: PrayerIcon },
+  { href: "/admin/testimonies", label: "Testimonies", perm: "testimonies.review", Icon: QuoteIcon },
+  { href: "/admin/enquiries", label: "Enquiries", perm: "enquiries.view", Icon: ChatIcon },
+  { group: "Website", href: "/admin/website", label: "Website text", perm: "content.edit", Icon: GlobeIcon },
+  { href: "/admin/leaders", label: "Leaders", perm: "content.edit", Icon: UserIcon },
+  { href: "/admin/ministries", label: "Ministries", perm: "content.edit", Icon: HeartIcon },
+  { href: "/admin/branches", label: "Branches", perm: "content.edit", Icon: ChurchIcon },
+  { group: "Giving & store", href: "/admin/gifts", label: "Gifts", perm: "gifts.view", Icon: GiftIcon },
   { href: "/admin/giving", label: "Giving categories", perm: "giving.edit", Icon: TagIcon },
   { href: "/admin/orders", label: "Store orders", perm: "orders.view", Icon: TruckIcon },
   { href: "/admin/store", label: "Store items", perm: "store.edit", Icon: BagIcon },
-  { href: "/admin/settings", label: "Church settings", perm: "settings.view", Icon: SettingsIcon },
+  { group: "Administration", href: "/admin/settings", label: "Church settings", perm: "settings.view", Icon: SettingsIcon },
   { href: "/admin/users", label: "Staff accounts", perm: "users.view", Icon: UsersIcon },
   { href: "/admin/audit", label: "Audit log", perm: "audit.view", Icon: LogIcon },
 ];
+
+/** Which menu heading each page sits under */
+const GROUP_OF = new Map<string, string | undefined>();
+NAV.reduce<string | undefined>((group, n) => {
+  const g = n.group ?? group;
+  GROUP_OF.set(n.href, g);
+  return g;
+}, undefined);
 
 const ROLE_TONE: Record<string, string> = {
   system_admin: "adm-role-system",
@@ -88,11 +117,18 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
             </button>
           </div>
           <nav className="adm-nav" onClick={() => setMenuOpen(false)}>
-            {items.map(({ href, label, Icon }) => (
-              <Link key={href} href={href} aria-current={isActive(href) ? "page" : undefined}>
-                <Icon /> {label}
-              </Link>
-            ))}
+            {items.map(({ href, label, Icon }, i) => {
+              // A small heading above the first item of each group the person can see
+              const group = GROUP_OF.get(href);
+              return (
+                <Fragment key={href}>
+                  {group && group !== GROUP_OF.get(items[i - 1]?.href) && <span className="adm-nav-group">{group}</span>}
+                  <Link href={href} aria-current={isActive(href) ? "page" : undefined}>
+                    <Icon /> {label}
+                  </Link>
+                </Fragment>
+              );
+            })}
             <Link href="/admin/account" aria-current={pathname === "/admin/account" ? "page" : undefined}>
               <UserIcon /> My account
             </Link>

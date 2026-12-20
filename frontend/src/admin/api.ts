@@ -147,9 +147,12 @@ export type AdminEvent = {
   description: string;
   image_url: string | null;
   registration_url: string;
+  maps_url: string;
+  show_countdown: boolean;
+  branch: number | null;
   is_featured: boolean;
   is_published: boolean;
-  status: "upcoming" | "past";
+  status: "upcoming" | "ongoing" | "past";
 };
 
 export type AdminService = {
