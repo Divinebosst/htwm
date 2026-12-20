@@ -37,6 +37,16 @@ PERMISSIONS = {
     "store.edit": {SYSTEM_ADMIN, ADMIN},
     "orders.view": {SYSTEM_ADMIN, ADMIN, PASTOR},
     "orders.edit": {SYSTEM_ADMIN, ADMIN},
+    # Website content: page text, leaders, ministries, branches, FAQs
+    "content.edit": {SYSTEM_ADMIN, ADMIN},
+    "sermons.edit": {SYSTEM_ADMIN, ADMIN, PASTOR},
+    "posts.edit": {SYSTEM_ADMIN, ADMIN, PASTOR},
+    "gallery.edit": ALL_ROLES,
+    "live.edit": ALL_ROLES,
+    # From visitors: testimonies are only shown after review; enquiries hold contact details
+    "testimonies.review": {SYSTEM_ADMIN, ADMIN, PASTOR},
+    "enquiries.view": {SYSTEM_ADMIN, ADMIN, PASTOR},
+    "enquiries.edit": {SYSTEM_ADMIN, ADMIN, PASTOR},
     # Church settings. Changing where money is sent is limited to System Admins.
     "settings.view": {SYSTEM_ADMIN, ADMIN},
     "settings.edit_contact": {SYSTEM_ADMIN, ADMIN},

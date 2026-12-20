@@ -16,6 +16,7 @@ urlpatterns = [
     path("api/auth/", include(auth_urlpatterns)),
     path("api/admin/", include("config.admin_api_urls")),
     path("api/store/", include("store.urls")),
+    path("api/content/", include("content.urls")),
     path("api/", include("church.urls")),
 ]
 

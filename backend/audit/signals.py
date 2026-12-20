@@ -23,6 +23,8 @@ HIDDEN = "(hidden)"
 def _tracked():
     from accounts.models import StaffProfile
     from church.models import Event, Gift, GivingCategory, PrayerRequest, ServiceTime, SiteSettings
+    from content.models import (Album, AlbumItem, Branch, Enquiry, FaqItem, Leader, Ministry, Post, Sermon,
+                                SiteContent, Testimony)
     from store.models import Order, Product
 
     return {
@@ -33,6 +35,19 @@ def _tracked():
         Gift: {"type": "gift", "hide": {"giver_contact", "payer_phone"},
                "exclude": {"public_id", "poll_url", "otp_url"}},
         Product: {"type": "store item", "exclude": {"created_at", "updated_at"}},
+        SiteContent: {"type": "website text", "repr": lambda o: "Website text and pictures", "exclude": {"updated_at"}},
+        FaqItem: {"type": "FAQ"},
+        Leader: {"type": "leader", "exclude": {"updated_at"}},
+        Ministry: {"type": "ministry", "exclude": {"updated_at"}},
+        Branch: {"type": "branch", "exclude": {"updated_at"}},
+        Sermon: {"type": "sermon", "exclude": {"created_at", "updated_at"}},
+        Post: {"type": "article", "exclude": {"created_at", "updated_at"}},
+        Album: {"type": "photo album", "exclude": {"created_at"}},
+        AlbumItem: {"type": "gallery photo"},
+        Testimony: {"type": "testimony", "hide": {"name", "contact", "body", "staff_notes"},
+                    "repr": lambda o: f"Testimony #{o.pk}"},
+        Enquiry: {"type": "enquiry", "hide": {"name", "phone", "email", "message", "staff_notes"},
+                  "repr": lambda o: f"{o.get_kind_display()} #{o.pk}"},
         Order: {
             "type": "order",
             "hide": {"customer_name", "contact_phone", "email", "address", "notes", "payer_phone", "staff_notes"},

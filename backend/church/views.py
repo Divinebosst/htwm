@@ -3,7 +3,7 @@ from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
-from .models import Event, GivingCategory, ServiceTime, SiteSettings
+from .models import Event, EventRedirect, GivingCategory, ServiceTime, SiteSettings
 from .serializers import (
     EventSerializer,
     GivingCategorySerializer,
@@ -42,8 +42,19 @@ class EventViewSet(viewsets.ReadOnlyModelViewSet):
     lookup_field = "slug"
     pagination_class = None
 
+    def retrieve(self, request, *args, **kwargs):
+        slug = kwargs.get("slug", "")
+        event = Event.objects.published().filter(slug=slug).first()
+        if event is None:
+            # An old address (e.g. "sample-…"): answer with the event; the website redirects to its new address
+            redirect = EventRedirect.objects.select_related("event").filter(old_slug=slug).first()
+            event = redirect.event if redirect and redirect.event.is_published else None
+        if event is None:
+            return Response({"detail": "Event not found."}, status=404)
+        return Response(self.get_serializer(event).data)
+
     def get_queryset(self):
-        qs = Event.objects.published()
+        qs = Event.objects.published().select_related("branch")
         if self.action != "list":
             return qs
         if self.request.query_params.get("when") == "past":

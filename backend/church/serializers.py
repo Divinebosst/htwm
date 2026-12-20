@@ -3,6 +3,7 @@ from rest_framework import serializers
 
 from . import paynow, paypal
 
+from .models import plausible_phone
 from .models import (
     Event,
     GivingCategory,
@@ -22,7 +23,10 @@ class SiteSettingsSerializer(serializers.BaseSerializer):
             "church_name": s.church_name,
             "short_name": s.short_name,
             "time_zone": django_settings.TIME_ZONE,
-            "phones": [p for p in (s.phone_primary, s.phone_secondary) if p],
+            # Numbers that can't be dialled (e.g. one with a digit too many) are left out
+            "phones": [p for p in (s.phone_primary, s.phone_secondary) if plausible_phone(p)],
+            "address": s.address,
+            "maps_url": s.maps_url,
             "whatsapp": s.whatsapp_number,
             "email": s.email,
             "social": {"facebook": s.facebook_url, "youtube": s.youtube_url, "website": s.website_url},
@@ -73,6 +77,8 @@ class ServiceTimeSerializer(serializers.ModelSerializer):
 class EventSerializer(serializers.ModelSerializer):
     category_label = serializers.CharField(source="get_category_display")
     image_url = serializers.SerializerMethodField()
+    status = serializers.SerializerMethodField()
+    branch = serializers.SerializerMethodField()
 
     class Meta:
         model = Event
@@ -89,14 +95,23 @@ class EventSerializer(serializers.ModelSerializer):
             "description",
             "image_url",
             "registration_url",
+            "maps_url",
+            "show_countdown",
+            "status",
+            "branch",
             "is_featured",
         ]
 
     def get_image_url(self, obj):
-        if not obj.image:
-            return None
-        request = self.context.get("request")
-        return request.build_absolute_uri(obj.image.url) if request else obj.image.url
+        # A path on this site (/media/...), which the website serves through to the backend
+        return obj.image.url if obj.image else None
+
+    def get_status(self, obj):
+        return obj.status_at()
+
+    def get_branch(self, obj):
+        b = obj.branch
+        return {"slug": b.slug, "name": b.name} if b and b.is_published else None
 
 
 class GivingCategorySerializer(serializers.ModelSerializer):

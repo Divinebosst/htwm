@@ -56,6 +56,7 @@ INSTALLED_APPS = [
     "rest_framework",
     "corsheaders",
     "church",
+    "content",
     "store",
     "accounts",
     "audit",
@@ -149,6 +150,8 @@ REST_FRAMEWORK = {
         "payment_status": os.environ.get("THROTTLE_PAYMENT_STATUS", "3000/hour"),
         "orders": os.environ.get("THROTTLE_ORDERS", "200/hour"),
         "store": os.environ.get("THROTTLE_STORE", "1200/hour"),
+        "testimonies": os.environ.get("THROTTLE_TESTIMONIES", "10/hour"),
+        "enquiries": os.environ.get("THROTTLE_ENQUIRIES", "20/hour"),
         "prayer": os.environ.get("THROTTLE_PRAYER", "10/hour"),
         "login_burst": os.environ.get("THROTTLE_LOGIN_BURST", "8/minute"),
         "login_hourly": os.environ.get("THROTTLE_LOGIN_HOURLY", "40/hour"),
@@ -169,6 +172,11 @@ PAYPAL_MODE = "live" if os.environ.get("PAYPAL_MODE", "sandbox").lower() == "liv
 PAYNOW_INTEGRATION_ID = os.environ.get("PAYNOW_INTEGRATION_ID", "")
 PAYNOW_INTEGRATION_KEY = os.environ.get("PAYNOW_INTEGRATION_KEY", "")
 PAYNOW_AUTH_EMAIL = os.environ.get("PAYNOW_AUTH_EMAIL", "")
+# Optional: lets the "Live now" badge turn on by itself when the church's YouTube channel is live.
+# A key from https://console.cloud.google.com (YouTube Data API v3). Each check uses 100 of the daily
+# 10,000 units, so checks are spaced LIVE_CHECK_MINUTES apart (15 = about 96 checks a day).
+YOUTUBE_API_KEY = os.environ.get("YOUTUBE_API_KEY", "")
+LIVE_CHECK_MINUTES = int(os.environ.get("LIVE_CHECK_MINUTES", "15"))
 # The public website address; Paynow sends payment updates to SITE_URL/api/payments/paynow/result
 SITE_URL = os.environ.get("SITE_URL", "").rstrip("/")
 

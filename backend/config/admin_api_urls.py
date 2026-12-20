@@ -23,4 +23,5 @@ urlpatterns = account_urls + [
     re_path(r"^settings/?$", v.SettingsAdminView.as_view(), name="admin-settings"),
     re_path(r"^audit/?$", AuditLogList.as_view(), name="admin-audit"),
     re_path(r"^store/", include("store.admin_urls")),
+    re_path(r"^content/", include("content.admin_urls")),
 ]

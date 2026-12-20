@@ -1,4 +1,5 @@
 import uuid
+from datetime import timedelta
 from decimal import Decimal
 
 from django.core.validators import MinValueValidator, RegexValidator
@@ -14,6 +15,20 @@ def split_lines(text):
 
 def split_commas(text):
     return [item.strip() for item in (text or "").split(",") if item.strip()]
+
+
+def plausible_phone(number):
+    """
+    True for numbers that can actually be dialled: a Zimbabwe number written
+    locally (0 + 9 digits) or any international number (8-15 digits with the
+    country code). "0770772105160" (13 digits starting with 0) is not.
+    """
+    digits = "".join(ch for ch in (number or "") if ch.isdigit())
+    if not digits:
+        return False
+    if (number or "").strip().startswith("+") or not digits.startswith("0"):
+        return 8 <= len(digits) <= 15
+    return len(digits) == 10
 
 
 class SiteSettings(models.Model):
@@ -35,6 +50,10 @@ class SiteSettings(models.Model):
         blank=True, default="https://www.youtube.com/results?search_query=Apostle+Chrispen+Mahovo"
     )
     website_url = models.URLField(blank=True, default="https://www.healtheworldministries.com")
+    address = models.TextField(max_length=300, blank=True,
+                               help_text="The church's street address, shown in the footer and on Plan your visit.")
+    maps_url = models.URLField(max_length=500, blank=True,
+                               help_text="Google Maps link to the church (Share → Copy link in Google Maps).")
 
     # Giving
     currency = models.CharField(max_length=3, default="USD", help_text="ISO code, e.g. USD, ZAR, AUD, GBP.")
@@ -135,13 +154,22 @@ class EventQuerySet(models.QuerySet):
     def published(self):
         return self.filter(is_published=True)
 
+    # An event with no end time is treated as lasting this long, so it shows as
+    # "happening now" after it starts instead of disappearing straight away.
+    ASSUMED_LENGTH = timedelta(hours=3)
+
     def upcoming(self, now=None):
+        """Not finished yet: still to come or happening now."""
         now = now or timezone.now()
-        return self.filter(Q(ends_at__gte=now) | Q(ends_at__isnull=True, starts_at__gte=now)).order_by("starts_at")
+        return self.filter(
+            Q(ends_at__gte=now) | Q(ends_at__isnull=True, starts_at__gte=now - self.ASSUMED_LENGTH)
+        ).order_by("starts_at")
 
     def past(self, now=None):
         now = now or timezone.now()
-        return self.filter(Q(ends_at__lt=now) | Q(ends_at__isnull=True, starts_at__lt=now)).order_by("-starts_at")
+        return self.filter(
+            Q(ends_at__lt=now) | Q(ends_at__isnull=True, starts_at__lt=now - self.ASSUMED_LENGTH)
+        ).order_by("-starts_at")
 
 
 class Event(models.Model):
@@ -167,6 +195,11 @@ class Event(models.Model):
     description = models.TextField(blank=True, help_text="Full details. Blank lines start a new paragraph.")
     image = models.ImageField(upload_to="events/", blank=True)
     registration_url = models.URLField(blank=True, help_text="Optional link to register or RSVP.")
+    maps_url = models.URLField(max_length=500, blank=True,
+                               help_text="Google Maps link for directions. Leave empty to search for the location.")
+    branch = models.ForeignKey("content.Branch", on_delete=models.SET_NULL, null=True, blank=True,
+                               related_name="events", help_text="Only for events held at one of the branches.")
+    show_countdown = models.BooleanField(default=False, help_text="Show a countdown on the event's page.")
     is_featured = models.BooleanField(default=False, help_text="Show this event first on the home page.")
     is_published = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -180,6 +213,14 @@ class Event(models.Model):
     def __str__(self):
         return f"{self.title} ({timezone.localtime(self.starts_at):%d %b %Y})"
 
+    def status_at(self, now=None):
+        """"upcoming", "ongoing" (started, not finished) or "past"."""
+        now = now or timezone.now()
+        end = self.ends_at or (self.starts_at + EventQuerySet.ASSUMED_LENGTH)
+        if now < self.starts_at:
+            return "upcoming"
+        return "ongoing" if now <= end else "past"
+
     def save(self, *args, **kwargs):
         if not self.slug:
             base = slugify(f"{self.title}-{timezone.localtime(self.starts_at):%Y-%m-%d}")[:150] or "event"
@@ -189,6 +230,16 @@ class Event(models.Model):
                 n += 1
             self.slug = slug
         super().save(*args, **kwargs)
+
+
+class EventRedirect(models.Model):
+    """An event's old web address, kept so links people shared still work."""
+
+    old_slug = models.SlugField(max_length=160, unique=True)
+    event = models.ForeignKey(Event, on_delete=models.CASCADE, related_name="redirects")
+
+    def __str__(self):
+        return f"/events/{self.old_slug} → {self.event.slug}"
 
 
 class GivingCategory(models.Model):

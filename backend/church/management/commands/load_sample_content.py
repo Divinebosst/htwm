@@ -11,7 +11,7 @@ from datetime import date, datetime, time, timedelta
 from django.core.management.base import BaseCommand
 from django.utils import timezone
 
-from church.models import Event, ServiceTime
+from church.models import Event, EventRedirect, ServiceTime
 
 SERVICES = [
     (6, time(10, 0), "Sunday Service", "Praise and worship, the Word, and prayer for healing and deliverance."),
@@ -23,6 +23,10 @@ SERVICES = [
 def next_weekday(start: date, weekday: int, min_days: int = 0) -> date:
     d = start + timedelta(days=min_days)
     return d + timedelta(days=(weekday - d.weekday()) % 7)
+
+
+def sample_slug(title):
+    return title.lower().replace("&", "and").replace(" ", "-")
 
 
 def at(d: date, hh: int, mm: int = 0):
@@ -37,7 +41,13 @@ class Command(BaseCommand):
 
     def handle(self, *args, clear=False, **options):
         if clear:
-            n_events, _ = Event.objects.filter(slug__startswith="sample-").delete()
+            # Sample events, found by their address and unchanged summary (so a sample someone has
+            # since turned into a real event is left alone), plus any still using the old "sample-" address
+            samples = Event.objects.filter(slug__startswith="sample-")
+            for data in self.sample_events(timezone.localdate()):
+                samples = samples | Event.objects.filter(slug=sample_slug(data["title"]), summary=data["summary"])
+            EventRedirect.objects.filter(old_slug__startswith="sample-", event__in=samples).delete()
+            n_events, _ = samples.delete()
             n_services = 0
             for day, start, title, desc in SERVICES:
                 n, _ = ServiceTime.objects.filter(day=day, start_time=start, title=title, description=desc).delete()
@@ -52,6 +62,14 @@ class Command(BaseCommand):
                 ServiceTime.objects.create(day=day, start_time=start, title=title, description=desc, order=order)
             self.stdout.write("Added 3 sample service times.")
 
+        added = 0
+        for data in self.sample_events(today):
+            _, created = Event.objects.update_or_create(slug=sample_slug(data["title"]), defaults=data)
+            added += created
+        self.stdout.write(self.style.SUCCESS(f"Sample content ready ({added} new events)."))
+
+    @staticmethod
+    def sample_events(today):
         crusade_day = next_weekday(today, 4, min_days=14)  # a Friday at least two weeks away
         fast_day = next_weekday(today, 0, min_days=28)  # a Monday about a month away
         women_day = next_weekday(today, 5, min_days=35)
@@ -59,7 +77,7 @@ class Command(BaseCommand):
         miracles_day = next_weekday(today, 4, min_days=3)
         nye = date(today.year, 12, 31) if today < date(today.year, 12, 31) else date(today.year + 1, 12, 31)
 
-        events = [
+        return [
             dict(
                 title="Healing & Deliverance Crusade",
                 category="crusade",
@@ -121,11 +139,3 @@ class Command(BaseCommand):
                 description="An all-night service to thank God for the year and receive the word for the new year.",
             ),
         ]
-
-        added = 0
-        for data in events:
-            # the "sample-" slug lets --clear find these again
-            slug = "sample-" + data["title"].lower().replace("&", "and").replace(" ", "-")
-            _, created = Event.objects.update_or_create(slug=slug, defaults=data)
-            added += created
-        self.stdout.write(self.style.SUCCESS(f"Sample content ready ({added} new events)."))

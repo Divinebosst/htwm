@@ -20,6 +20,7 @@ from rest_framework.response import Response
 from accounts.permissions import StaffPermission
 from church import online_payments as pay
 from church.admin_api import MAX_IMAGE_BYTES, StaffAPIView
+from church.images import optimise
 from church.models import SiteSettings
 from config.api import paginate
 
@@ -126,8 +127,8 @@ class ProductImage(StaffAPIView):
             return Response({"image": ["Please choose a picture smaller than 5 MB."]}, status=400)
         if product.image:
             product.image.delete(save=False)
-        product.image = image
-        product.save()
+        stored = optimise(image)
+        product.image.save(stored.name, stored, save=True)
         return Response(ProductAdminSerializer(product).data)
 
     def delete(self, request, pk):

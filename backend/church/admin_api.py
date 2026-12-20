@@ -25,7 +25,8 @@ from accounts.roles import has_perm
 from config.api import paginate
 
 from . import paynow, paypal
-from .models import Event, Gift, GivingCategory, PrayerRequest, ServiceTime, SiteSettings
+from .images import optimise
+from .models import Event, Gift, GivingCategory, PrayerRequest, ServiceTime, SiteSettings, plausible_phone
 from .payment_api import close_unfinished_payments
 
 MAX_IMAGE_BYTES = 5 * 1024 * 1024
@@ -95,6 +96,15 @@ class DashboardView(StaffAPIView):
                 "sold_this_month_count": sold.count(),
             }
 
+        if has_perm(user, "enquiries.view"):
+            from content.models import Enquiry
+
+            data["enquiries"] = {"new_count": Enquiry.objects.filter(status="new").count()}
+        if has_perm(user, "testimonies.review"):
+            from content.models import Testimony
+
+            data["testimonies"] = {"waiting_count": Testimony.objects.filter(status="pending").count()}
+
         if has_perm(user, "audit.view"):
             from audit.views import AuditLogSerializer
             from audit.models import AuditLog
@@ -134,6 +144,9 @@ class EventAdminSerializer(serializers.ModelSerializer):
             "description",
             "image_url",
             "registration_url",
+            "maps_url",
+            "branch",
+            "show_countdown",
             "is_featured",
             "is_published",
             "status",
@@ -146,8 +159,7 @@ class EventAdminSerializer(serializers.ModelSerializer):
         return obj.image.url if obj.image else None
 
     def get_status(self, obj):
-        end = obj.ends_at or obj.starts_at
-        return "past" if end < timezone.now() else "upcoming"
+        return obj.status_at()
 
     def validate(self, attrs):
         starts = attrs.get("starts_at", getattr(self.instance, "starts_at", None))
@@ -234,8 +246,8 @@ class EventImage(StaffAPIView):
             return Response({"image": ["Please choose a picture smaller than 5 MB."]}, status=400)
         if event.image:
             event.image.delete(save=False)
-        event.image = image
-        event.save()
+        stored = optimise(image)
+        event.image.save(stored.name, stored, save=True)
         return Response(EventAdminSerializer(event).data)
 
     def delete(self, request, pk):
@@ -545,6 +557,8 @@ CONTACT_FIELDS = [
     "facebook_url",
     "youtube_url",
     "website_url",
+    "address",
+    "maps_url",
 ]
 # Givers pay through PayPal and Paynow, which are connected on the server
 # (see README). The old EcoCash, bank and "from abroad" details are kept in
@@ -559,6 +573,19 @@ class SettingsAdminSerializer(serializers.ModelSerializer):
     class Meta:
         model = SiteSettings
         fields = CONTACT_FIELDS + PAYMENT_FIELDS
+
+    def _phone(self, value):
+        if value and not plausible_phone(value):
+            raise serializers.ValidationError(
+                "This number can't be dialled. Use 10 digits starting with 0 (e.g. 0775 856 800) or the "
+                "international form (+263 775 856 800).")
+        return value
+
+    def validate_phone_primary(self, value):
+        return self._phone(value)
+
+    def validate_phone_secondary(self, value):
+        return self._phone(value)
 
 
 class SettingsAdminView(StaffAPIView):
